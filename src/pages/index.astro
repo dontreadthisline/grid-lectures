@@ -1,0 +1,159 @@
+---
+import { lectures } from '../data/book';
+import '../styles/global.css';
+const B = (import.meta.env.BASE_URL as string).replace(/\/$/, '');
+const body = lectures.filter(l => l.slug !== 'prologue');
+const pro = lectures.find(l => l.slug === 'prologue')!;
+---
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>铺满地球 · 瓦片、Geohash 与 H3 的格网原理讲义</title>
+  <meta name="description" content="从连续的球面到离散的整数：瓦片金字塔、Geohash 与 H3 六边形索引的第一性原理讲义。为眼睛、为索引、为统计——三种世界观。" />
+  <link rel="icon" href={`${B}/favicon.svg`} type="image/svg+xml" />
+</head>
+<body>
+  <header class="masthead">
+    <div class="bar">
+      <span class="brand"><span class="seal">讲义</span>铺满地球</span>
+      <span class="crumb">/ 封面</span>
+      <span class="jump"><a href="#syllabus">大纲</a><a href={`${B}/lectures/prologue/`}>开讲</a></span>
+    </div>
+  </header>
+
+  <div class="landing">
+    <section class="hero">
+      <p class="kicker">SPATIAL GRID SYSTEMS · 七讲 · 图文版</p>
+      <h1>铺满地球<span class="sub-t">瓦片、Geohash 与 H3 的格网原理讲义</span></h1>
+
+      <!-- 封面纹章：三种格网叠在同一个球上 -->
+      <svg viewBox="0 0 640 300" role="img" aria-label="封面纹章：正方形、Z 曲线与六边形三种格网" style="max-width:600px;margin:34px auto 0;display:block;">
+        <!-- 地球圆盘与经纬细线 -->
+        <g stroke="#c9bd9c" stroke-width="1" fill="none">
+          <circle cx="320" cy="150" r="128" stroke="#b7ab8a" stroke-width="1.5"/>
+          <ellipse cx="320" cy="150" rx="128" ry="40"/>
+          <ellipse cx="320" cy="150" rx="128" ry="86"/>
+          <ellipse cx="320" cy="150" rx="48" ry="128"/>
+          <ellipse cx="320" cy="150" rx="98" ry="128"/>
+          <line x1="192" y1="150" x2="448" y2="150" stroke="#b7ab8a"/>
+        </g>
+        <!-- 瓦片：左上四叉树 -->
+        <g stroke="#a2721b" stroke-width="2" fill="none">
+          <rect x="200" y="42" width="60" height="60" fill="#f0e3c4" fill-opacity=".8"/>
+          <line x1="230" y1="42" x2="230" y2="102"/>
+          <line x1="200" y1="72" x2="260" y2="72"/>
+          <rect x="230" y="42" width="30" height="30" fill="#a2721b" fill-opacity=".28"/>
+        </g>
+        <!-- Geohash：右侧 Z 曲线 -->
+        <path d="M 372 96 v28 h28 v-28 h28 v56 h-28 v28 h-28 v-28 h-28 v56 h56"
+              fill="none" stroke="#a63a2a" stroke-width="2.5" stroke-linecap="square"/>
+        <g fill="#a63a2a">
+          <circle cx="372" cy="96" r="3.5"/><circle cx="456" cy="180" r="3.5"/>
+        </g>
+        <!-- H3：下方六边形环 -->
+        <g stroke="#2f6b52" stroke-width="2" fill="none">
+          <polygon points="320,196 336,205 336,223 320,232 304,223 304,205" fill="#2f6b52" fill-opacity=".22"/>
+          <polygon points="336,175 352,184 352,202 336,211 320,202 320,184" fill="none" stroke-opacity=".8"/>
+          <polygon points="304,175 320,184 320,202 304,211 288,202 288,184" fill="none" stroke-opacity=".8"/>
+          <polygon points="320,154 336,163 336,181 320,190 304,181 304,163" fill="none" stroke-opacity=".5"/>
+          <polygon points="336,217 352,226 352,244 336,253 320,244 320,226" fill="none" stroke-opacity=".5"/>
+          <polygon points="304,217 320,226 320,244 304,253 288,244 288,226" fill="none" stroke-opacity=".5"/>
+        </g>
+        <g font-size="11" fill="#98906f" font-family="ui-monospace,Menlo,monospace" text-anchor="middle">
+          <text x="230" y="124">z / x / y</text>
+          <text x="414" y="80">0110…</text>
+          <text x="320" y="254" dy="18">cell</text>
+        </g>
+      </svg>
+
+      <p class="thesis">
+        球面是连续的，计算是离散的。<br/>
+        一切空间格网，都是这场冲突的和解方案——<br/>
+        而和解的方式，不止一种。
+      </p>
+    </section>
+
+    <section class="triptych">
+      <div class="panel p-tile">
+        <svg viewBox="0 0 220 120" role="img" aria-label="瓦片金字塔示意">
+          <g stroke="#a2721b" stroke-width="1.6" fill="none">
+            <rect x="10" y="10" width="100" height="100" fill="#f0e3c4"/>
+            <rect x="10" y="10" width="50" height="50"/>
+            <rect x="60" y="10" width="50" height="50"/>
+            <rect x="10" y="60" width="50" height="50"/>
+            <rect x="60" y="60" width="50" height="50" fill="#a2721b" fill-opacity=".3"/>
+          </g>
+          <g font-size="9" fill="#7c5712" font-family="ui-monospace,Menlo,monospace">
+            <text x="60" y="66" text-anchor="middle">z</text><text x="85" y="66" text-anchor="middle">z+1</text>
+          </g>
+          <g stroke="#a2721b" stroke-width="1.6" fill="none" fill-opacity=".9">
+            <rect x="150" y="10" width="60" height="100" fill="#f0e3c4"/>
+            <line x1="180" y1="10" x2="180" y2="110"/><line x1="150" y1="60" x2="210" y2="60"/>
+            <rect x="180" y="60" width="30" height="50" fill="#a2721b" fill-opacity=".3"/>
+          </g>
+        </svg>
+        <h3>瓦片金字塔</h3>
+        <span class="role">RENDER · 为眼睛而切</span>
+        <p>四叉树 + 墨卡托投影。三个整数 z/x/y 定位一张 256 像素的图，层级即分辨率。它回答的问题是：<em>这一屏该画什么</em>。</p>
+      </div>
+      <div class="panel p-geo">
+        <svg viewBox="0 0 220 120" role="img" aria-label="Geohash 的 Z 曲线">
+          <g stroke="#d9cfb2" stroke-width="1">
+            <line x1="60" y1="10" x2="60" y2="110"/><line x1="110" y1="10" x2="110" y2="110"/>
+            <line x1="160" y1="10" x2="160" y2="110"/><line x1="10" y1="60" x2="210" y2="60"/>
+          </g>
+          <path d="M 10 10 v50 h50 v-50 h50 v100 h-50 v-25 h50" fill="none" stroke="#a63a2a" stroke-width="2.5" stroke-linecap="square"/>
+          <g fill="#a63a2a"><circle cx="10" cy="10" r="3.5"/><circle cx="160" cy="85" r="3.5"/></g>
+        </svg>
+        <h3>Geohash</h3>
+        <span class="role">ENCODE · 一维化的道路</span>
+        <p>把经纬度二进制位交错成一条 Z 曲线，再 Base32 编成一个字符串。前缀即包含，一维 B 树即可索引。它回答的问题是：<em>如何把二维折叠进一维</em>。</p>
+      </div>
+      <div class="panel p-h3">
+        <svg viewBox="0 0 220 120" role="img" aria-label="H3 六边形网格">
+          <g stroke="#2f6b52" stroke-width="1.8" fill="none">
+            <polygon points="110,28 127,38 127,58 110,68 93,58 93,38"/>
+            <polygon points="127,16 144,26 144,46 127,56 110,46 110,26" fill-opacity=".0"/>
+            <polygon points="93,16 110,26 110,46 93,56 76,46 76,26"/>
+            <polygon points="127,40 144,50 144,70 127,80 110,70 110,50"/>
+            <polygon points="93,40 110,50 110,70 93,80 76,70 76,50" fill="#2f6b52" fill-opacity=".18"/>
+            <polygon points="110,52 127,62 127,82 110,92 93,82 93,62" fill="#2f6b52" fill-opacity=".3"/>
+          </g>
+        </svg>
+        <h3>H3 六边形</h3>
+        <span class="role">MEASURE · 为度量而生</span>
+        <p>把二十面体铺上球面，再逐层剖分成六边形。一个 64 位整数就是一只格子，邻居距离处处相等。它回答的问题是：<em>“附近”到底是什么形状</em>。</p>
+      </div>
+    </section>
+
+    <section class="syllabus-block" id="syllabus">
+      <h2>全书大纲</h2>
+      <p class="sect-sub">SYLLABVS · 七讲，一条主线</p>
+      <a class="lec-row" href={`${B}/lectures/prologue/`}>
+        <span class="no">{pro.no}</span>
+        <span class="ttl">{pro.title}<span class="sub">{pro.latin}</span></span>
+        <span class="gist">{pro.gist}——为什么值得花七讲的篇幅，比较三种“把地球变成整数”的方法。</span>
+      </a>
+      {body.map(l => (
+        <a class="lec-row" href={`${B}/lectures/${l.slug}/`}>
+          <span class="no">{l.no}</span>
+          <span class="ttl">{l.title}<span class="sub">{l.latin}</span></span>
+          <span class="gist">{l.gist}</span>
+        </a>
+      ))}
+    </section>
+
+    <section class="howto">
+      <h2>读法</h2>
+      <p>这本讲义假设你写过数据库应用、调过地图接口，但没有系统想过“格子”本身。每一讲都从第一性原理出发推导，不背结论；所有关键数字都在<span style="font-family:var(--kai)">动手课</span>里用代码核过一遍，可以复算。</p>
+      <p>三色贯穿全书：赭金属于<span class="t-tile">瓦片</span>，朱砂属于<span class="t-geo">Geohash</span>，铜绿属于<span class="t-h3">H3</span>。认住颜色，图就不会看错。</p>
+    </section>
+
+    <footer class="colophon">
+      <p>《铺满地球》空间格网原理讲义 · 依据核实数据写就<br/>Tile Pyramid · Geohash · H3 — Three Ways to Tile a Sphere</p>
+    </footer>
+  </div>
+</body>
+</html>

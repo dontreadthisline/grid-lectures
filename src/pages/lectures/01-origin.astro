@@ -1,0 +1,164 @@
+---
+import Book from '../../layouts/Book.astro';
+import ChapHead from '../../components/ChapHead.astro';
+import Figure from '../../components/Figure.astro';
+---
+<Book crumb="问题的起源" slug="01-origin" title="问题的起源">
+<ChapHead
+  medal="一" latin="DE ORTV" title="问题的起源"
+  epigraph="当你能够测量你所说的东西，并用数字去表达它，你才算对它有所了解；否则你的知识贫乏得不能令人满意。"
+  cite="开尔文勋爵（Lord Kelvin）"
+  guides={[
+    '本讲不介绍任何具体的格网。我们只做一件事：从“计算机是离散的”这条物理事实出发，推出空间离散化必然面对的三难困境。这一讲立起来的骨架，后面六讲都在上面挂肉。',
+    '如果只记住一讲，记住这一讲。'
+  ]} />
+
+<h2><span class="sn">§ 1.1</span>先问一个最笨的问题</h2>
+
+<p class="lead">请诸位在数据库里建一张表，存一千万个带经纬度的点，然后回答：<strong>“(39.9042, 116.4074) 附近一公里有哪些点？”</strong></p>
+
+<p>直觉的做法是范围查询：</p>
+
+<pre class="code"><span class="kw">SELECT</span> * <span class="kw">FROM</span> points
+<span class="kw">WHERE</span> lat <span class="kw">BETWEEN</span> 39.8953 <span class="kw">AND</span> 39.9131
+  <span class="kw">AND</span> lon <span class="kw">BETWEEN</span> 116.3917 <span class="kw">AND</span> 116.4231;</pre>
+
+<p>在 B 树的世界里，这个查询<strong>用不上任何索引的排序性</strong>。经度索引只能选一个连续区间，纬度条件只好作为过滤条件逐行检查——一千万行里挑几千行，代价是全纬度区间的扫描。地理坐标是<strong>二维的</strong>，而 B 树、哈希表、排序文件，全部是<strong>一维的</strong>。维度错配，才是这个“笨问题”真正的病灶。</p>
+
+<div class="aside">
+  <p>有同学会举手：用 R 树不行吗？行，而且应当用。但请注意 R 树回答的是“哪些矩形相交”，它仍以原始几何为单位，挡不住下一层需求——分桶聚合、去重、跨表 JOIN 时，你需要的是<strong>每个点一个可以相等的名字</strong>。R 树给的是检索结构，不是坐标系。这一区分，第五讲还会回来对账。</p>
+</div>
+
+<p>更深的困难藏在实数本身。<code class="inl">39.9042</code> 和 <code class="inl">39.9043</code> 之间有多少个点？不可数无穷个。实数是<strong>稠密</strong>的：任何两个实数之间总能再插一个，于是“下一个点”没有定义。没有“下一个”，就没有次序；没有次序，就没有前缀；没有前缀，一维索引的一切便利都与你无缘。<strong>离散化不是优化，是入场券。</strong></p>
+
+<h2><span class="sn">§ 1.2</span>量化的三个自由度</h2>
+
+<p>现在把问题一般化。我们要造一个函数，把球面上的每个点映到一个可数集合：</p>
+
+<div class="board">
+  <p class="fml">格网 = 一族互不重叠、覆盖全球的区域 + 每个区域一个可计算的编号</p>
+  <p>形式地说，求 <code class="inl">f : S² ⟶ I</code>（I 为整数或字符串集合），并给每个 <code class="inl">i ∈ I</code> 配一块区域 <code class="inl">A(i)</code>，使得全体的 <code class="inl">A(i)</code> 恰好铺满球面、彼此不重叠。点 <code class="inl">p</code> 的格子就是 <code class="inl">A(f(p))</code>。</p>
+  <p class="why">为什么必须互不重叠又必须铺满？重叠则一个点有两个名字，等值 JOIN 出现假阳性；漏盖则有的点没有名字，写入直接失败。两条都是正确性问题，不是性能问题。</p>
+</div>
+
+<p>凡是满足这两条的设计，都逃不开三个自由度——往后各讲的全部差异，都是这三个自由度上的不同取值：</p>
+
+<ul class="plain">
+  <li><strong>格子取什么形状</strong>：正方形？长宽不等的长方形？六边形？</li>
+  <li><strong>格子如何布满球面</strong>：先投影到平面再切，还是直接在球面上剖分？</li>
+  <li><strong>格子如何编号</strong>：编号里要不要自带层级？邻格的编号要不要相似？位数定多长？</li>
+</ul>
+
+<Figure no="1-1" caption="量化的三个自由度。瓦片、Geohash、H3 各自在三根轴上取了不同的值，于是长成了三种截然不同的生物。">
+<svg viewBox="0 0 660 250" role="img" aria-label="三个设计自由度坐标图">
+  <!-- 三根轴 -->
+  <g stroke="#98906f" stroke-width="1.4" fill="none">
+    <line x1="120" y1="210" x2="560" y2="210" marker-end="url(#ar1)"/>
+    <line x1="120" y1="210" x2="120" y2="30" marker-end="url(#ar1)"/>
+    <line x1="120" y1="210" x2="30" y2="96" marker-end="url(#ar1)"/>
+  </g>
+  <defs>
+    <marker id="ar1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L8 4 L0 8 z" fill="#98906f"/>
+    </marker>
+  </defs>
+  <g font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="14" fill="#2f2a1d">
+    <text x="540" y="236">形状</text>
+    <text x="130" y="44">剖分方式</text>
+    <text x="14" y="80">编号</text>
+  </g>
+  <!-- 三个样本点 -->
+  <g>
+    <rect x="404" y="128" width="26" height="26" fill="#f0e3c4" stroke="#a2721b" stroke-width="2"/>
+    <text x="417" y="146" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#7c5712" text-anchor="middle">z/x/y</text>
+    <text x="446" y="150" font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="14" fill="#7c5712">瓦片</text>
+    <rect x="252" y="118" width="34" height="17" fill="#f2ddd3" stroke="#a63a2a" stroke-width="2"/>
+    <text x="269" y="131" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#7e2b1f" text-anchor="middle">wx4g</text>
+    <text x="292" y="131" font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="14" fill="#7e2b1f">Geohash</text>
+    <polygon points="186,72 199,80 199,96 186,104 173,96 173,80" fill="#d7e4da" stroke="#2f6b52" stroke-width="2"/>
+    <text x="208" y="94" font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="14" fill="#234f3c">H3</text>
+  </g>
+  <text x="330" y="240" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#98906f" text-anchor="middle">正方形/长方形/六边形</text>
+  <text x="196" y="40" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#98906f">投影后切 / 球面直接剖分</text>
+  <text x="46" y="64" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#98906f">带层级 / 带前缀 / 单层</text>
+</svg>
+</Figure>
+
+<h2><span class="sn">§ 1.3</span>量化的代价：格子即误差</h2>
+
+<p>有了格子，点的坐标就“住进”了格心。这一步叫<strong>量化</strong>，而量化必有误差——这是通信原理里的老定理，搬到这里同样成立：</p>
+
+<div class="board">
+  <p class="fml">任意点与其格心的距离 ≤ 格子的外接圆半径</p>
+  <p>边长为 <code class="inl">a</code> 的正方形格子，最坏误差 <code class="inl">a√2/2</code>；面积同为 <code class="inl">A</code> 的正六边形，外接圆半径 <code class="inl">√(2A/(3√3))</code>，比正方形小约 3.4%。形状越接近圆，量化误差越小——这是第四讲六边形登场的第一个伏笔。</p>
+  <p class="why">注意方向：误差是“上界”而非平均值。同一个格子里的两点，查询时会互相“看见”对方；相邻格子的两点哪怕只隔一米，若不做邻域展开也会互相“看不见”。格网的经典事故，多半出在第二句。</p>
+</div>
+
+<p>误差不只是麻烦，有时反而是<strong>产品</strong>：把用户位置量化到边长约 130 米的格子，格子本身就是一层匿名化——知道的只是“在哪个格”，不是“在哪一点”。精度换隐私，一格一格地换。</p>
+
+<h2><span class="sn">§ 1.4</span>三难困境：鱼、熊掌与地图</h2>
+
+<p>至此，约束只剩“互不重叠、铺满球面”，似乎怎样设计都行。但一旦加入工程要求，自由度立刻开始互相绞杀。我们把最重要的三条性质摆上桌面：</p>
+
+<ul class="plain">
+  <li><strong>层级性</strong>：粗格子能整块换算成细格子（粗分与细分成对嵌套）。渲染金字塔、多尺度统计都靠它。</li>
+  <li><strong>均匀性</strong>：同一层格子的面积、形状尽量一致，比较与聚合才有公平的秤。</li>
+  <li><strong>局部性</strong>：空间上相近的格子，编号也相近——前缀连续、邻居可算，一维索引才能代劳。</li>
+</ul>
+
+<Figure no="1-2" caption="格网三难困境。三种真实系统各据一角，牺牲对面的性质。没有系统占据三角形中心——这不是工程懒惰，是几何本身不许。">
+<svg viewBox="0 0 660 252" role="img" aria-label="三难困境三角图">
+  <polygon points="330,30 90,190 570,190" fill="none" stroke="#b7ab8a" stroke-width="1.6"/>
+  <g font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="16" fill="#2f2a1d" text-anchor="middle">
+    <text x="330" y="24">层级性</text>
+    <text x="66" y="196">局部性</text>
+    <text x="596" y="196">均匀性</text>
+  </g>
+  <g font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#98906f" text-anchor="middle">
+    <text x="330" y="46">粗格 = 细格之并</text>
+    <text x="66" y="212">近点 ⟹ 近号</text>
+    <text x="596" y="212">同层同秤</text>
+  </g>
+  <!-- 三个系统 -->
+  <g text-anchor="middle">
+    <rect x="216" y="118" width="98" height="30" fill="#f0e3c4" stroke="#a2721b" stroke-width="1.8"/>
+    <text x="265" y="138" font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="15" fill="#7c5712">瓦片</text>
+    <rect x="420" y="156" width="98" height="30" fill="#d7e4da" stroke="#2f6b52" stroke-width="1.8"/>
+    <text x="469" y="176" font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="15" fill="#234f3c">H3</text>
+    <rect x="92" y="70" width="98" height="30" fill="#f2ddd3" stroke="#a63a2a" stroke-width="1.8"/>
+    <text x="141" y="90" font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="15" fill="#7e2b1f">Geohash</text>
+  </g>
+  <g font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#98906f" text-anchor="middle">
+    <text x="265" y="160">层级 · 强</text>
+    <text x="265" y="172">面积均匀 · 无</text>
+    <text x="141" y="112">前缀局部 · 强</text>
+    <text x="141" y="124">格子形状 · 歪</text>
+    <text x="469" y="198">度量均匀 · 佳</text>
+    <text x="469" y="210">层级 · 折衷</text>
+  </g>
+</svg>
+</Figure>
+
+<p>请注意这张图怎么读：三种系统<strong>各占一角</strong>，各自牺牲对面那条性质——</p>
+
+<ul class="plain">
+  <li><span class="t-tile">瓦片</span>占据层级性的角：四层并一层，金字塔天成；但墨卡托投影下，图上同样大的瓦片在高纬的地盘坍缩（80° 处只剩赤道的 1/33），均匀性放弃治疗，编号的局部性也只够渲染用。</li>
+  <li><span class="t-geo">Geohash</span>占据局部性的角：前缀即包含，B 树直接可用；但为了折叠进一维，格子形状忽方忽长，边界处还会“翻脸”——均匀性受了内伤。</li>
+  <li><span class="t-h3">H3</span>占据均匀性的角：同层六边形近似同面积、邻居等距；但七合一的剖分让父子格边界犬牙交错，局部性只能靠库函数弥补。</li>
+</ul>
+
+<p>为什么没有系统站在三角形中央？因为<strong>形状与编号的耦合</strong>有数学下界：把二维装进一维，必然撕裂某处的相邻关系（第三讲给证明）；让粗格恰为细格之并，又必然约束格子的剖分方式（第四讲看它怎么和六边形打架）。三难困境不是设计师能力不足，而是几何的地形。后面六讲，诸位会一次次看见这个三角形投影到具体细节上。</p>
+
+<section class="recap">
+  <h2><span class="sn">∎</span>本讲小结</h2>
+  <p>实数稠密、索引一维，离散化因此是入场券而非优化；格网 = 铺满 + 不重叠 + 可计算编号，设计自由度有三：形状、剖分、编号；量化必有误差，格子即精度下限；层级性、均匀性、局部性构成三难困境，三种真实系统各据一角。带着这张三角形去听后面每一讲。</p>
+</section>
+
+<section class="exercises">
+  <ol>
+    <li>把 <code class="inl">(lat, lon)</code> 各自四舍五入到 0.01°，得到的正方形格子在纬度 40° 处实际宽高各约多少米？为什么它不是“均匀”的格网？<span class="hint">（纬线长度随纬度收缩，约 85 公里 × 111 公里。）</span></li>
+    <li>证明：任何把平面方格编号成一维序列的方案，必存在两个格子，空间上共享一条边，而编号之差不小于格子总数的一半。<span class="hint">（考虑序列首尾两格的公共邻居。第三讲 § 3.5 会给完整版。）</span></li>
+    <li>一个格网若同时满足“粗格恰为细格之并”与“所有格子正六边形”，会发生什么？<span class="hint">（回忆：7 只小六边形拼不出 1 只大六边形的整边界。）</span></li>
+  </ol>
+</section>
+</Book>

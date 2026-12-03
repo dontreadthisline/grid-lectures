@@ -1,0 +1,255 @@
+---
+import Book from '../../layouts/Book.astro';
+import ChapHead from '../../components/ChapHead.astro';
+import Figure from '../../components/Figure.astro';
+---
+<Book crumb="动手课" slug="07-lab" title="动手课">
+<ChapHead
+  medal="七" latin="EXPERIMENTVM" title="动手课：把三种格网放到同一张桌上"
+  epigraph="测量一切可测之物，并把不可测的变为可测。"
+  cite="伽利略"
+  guides={[
+    '讲义里每一个关键数字，本讲当堂复算。四个实验：同一个点的三个名字、日界线压力测试、邻域成本对账、面积均匀性普查。代码只用了三个库，诸位可逐行复现。',
+    '实验的排布有一个私心：让前六讲的每个论断，要么在数字里站稳，要么在数字里露馅。'
+  ]} />
+
+<h2><span class="sn">§ 7.1</span>实验一：一个点，三个名字</h2>
+
+<p class="lead">试样不变：北京 (<code class="inl">39.9042, 116.4074</code>)。工具：Python，三个库——瓦片公式手写，Geohash 用 <code class="inl">pygeohash</code>，H3 用官方 <code class="inl">h3</code>。</p>
+
+<pre class="code">import math, pygeohash, h3
+
+LAT, LON = 39.9042, 116.4074
+
+<span class="cm"># 瓦片：第二讲的两行公式（z = 12）</span>
+n = 2**12
+x = int((LON + 180) / 360 * n)
+phi = math.radians(LAT)
+y = int((1 - math.log(math.tan(phi) + 1/math.cos(phi)) / math.pi) / 2 * n)
+
+<span class="cm"># Geohash：6 字符</span>
+g = pygeohash.encode(LAT, LON, precision=6)
+
+<span class="cm"># H3：分辨率 7</span>
+c = h3.latlng_to_cell(LAT, LON, 7)</pre>
+
+<pre class="term">$ python3 lab.py
+瓦片 z12   : x = 3372, y = 1552            （全球 16,777,216 张中之一）
+geohash    : wx4g0b                        （格子 1.22 km × 0.61 km）
+h3 res7    : 8731aa428ffffff              （面积 3.68 km²，边长约 1.19 km）
+h3 位段    : mode=1  res=7  base=24  digits=6,5,2,2,0,5,0</pre>
+
+<p>三个名字如约而至。位段一栏请对照第四讲表 4-1 自行拆解——<code class="inl">8731aa428ffffff</code> 的十六进制展开正是那 64 位：模式 1、分辨率 7、基格 24、七个剖分数字后跟八个 7（无效填充）。</p>
+
+<h2><span class="sn">§ 7.2</span>实验二：日界线压力测试</h2>
+
+<p>第三讲说 Geohash 在接缝处“翻脸”，H3 号称“全球同秤”。空口无凭，把两个点按在日界线两侧——赤道上相距约 <strong>222 米</strong>，一东一西：</p>
+
+<pre class="code">a = (0.0,  179.999)   <span class="cm"># 东经，紧贴日界线</span>
+b = (0.0, -179.999)   <span class="cm"># 西经，一墙之隔</span>
+
+print(pygeohash.encode(*a, precision=9))
+print(pygeohash.encode(*b, precision=9))
+ca, cb = h3.latlng_to_cell(*a, 7), h3.latlng_to_cell(*b, 7)
+print(ca, cb, h3.grid_distance(ca, cb))</pre>
+
+<pre class="term">$ python3 antimeridian.py
+geohash(a) = xbpbpbp20
+geohash(b) = 80000008p                 ← 九个字符，无一相同
+h3(a)      = 877eb5722ffffff
+h3(b)      = 877eb5722ffffff           ← 同一只格子！
+grid_distance = 0</pre>
+
+<p>请诸位在这一页停一停。相距 222 米的两个点：Geohash 给出的两串字符在字典序上远隔重洋——任何前缀优化、范围扫描在此双双失效；H3 干脆宣布它们<strong>住在同一只格子里</strong>（res 7 格子边长 1.4 公里，装得下这 222 米绰绰有余）。第三讲的裂缝与第四讲的地盘，就此当场画押。</p>
+
+<div class="aside">
+  <p>有人会抗议：Geohash 也可以跨日界线做邻居表补丁。可以——但那 9×9 的邻居表查询逻辑要专门为“经度回绕 360°”写分支，而日界线只是灾难清单的第一行：任何一条 Z 曲线的接缝都有此待遇，日界线只是最锋利的一道。H3 的二十面体上，经度回绕天然连续（球面上本没有线）。</p>
+</div>
+
+<h2><span class="sn">§ 7.3</span>实验三：邻域成本对账</h2>
+
+<p>第二讲开头的“笨问题”——附近一公里有哪些点——现在用两种格网真正跑一遍，数一数各自的账单。北京 res 7 的 H3 与 6 字符 Geohash 尺寸相近（数平方公里级），正好同台：</p>
+
+<pre class="code"><span class="cm"># H3：k 环（k = 1, 2, 3），并量出覆盖半径</span>
+c7 = h3.latlng_to_cell(LAT, LON, 7)
+for k in (1, 2, 3):
+    disk = h3.grid_disk(c7, k)
+    far = max(h3.great_circle_distance((LAT, LON),
+              h3.cell_to_latlng(x), unit='km') for x in disk)
+    print(k, len(disk), round(far, 2))
+
+<span class="cm"># Geohash：中心格及其 3×3 邻居（查邻居表）</span>
+g = pygeohash.encode(LAT, LON, precision=6)
+neighbors = [pygeohash.get_adjacent(g, d) for d in
+             ('top','bottom','left','right')]</pre>
+
+<pre class="term">$ python3 neighborhood.py
+k=1 :   7 格   覆盖半径 2.80 km     ← 3·1·2+1 = 7   ✓ 闭式解
+k=2 :  19 格   覆盖半径 4.80 km     ← 3·2·3+1 = 19  ✓
+k=3 :  37 格   覆盖半径 6.88 km     ← 3·3·4+1 = 37  ✓
+geohash 3×3 = 9 格，覆盖 ≈ 3.66 × 1.83 km 的矩形</pre>
+
+<Figure no="7-1" caption="邻域形状当堂对账。左：Geohash 六字符的 3×3 九宫格，因格子 2:1 横长，实际覆盖一个 3.66 × 1.83 km 的矩形——南北方向明显欠账。右：H3 的 k=2 环，19 格铺出近圆，各方向半径均匀。">
+<svg viewBox="0 0 660 220" role="img" aria-label="邻域形状对比">
+  <!-- geohash 3x3 -->
+  <g transform="translate(60,20)">
+    <g stroke="#a63a2a" stroke-width="1.5" fill="#f2ddd3" fill-opacity=".55">
+      <rect x="120" y="0"   width="100" height="50"/>
+      <rect x="0"   y="50"  width="100" height="50"/>
+      <rect x="100" y="50"  width="100" height="50" fill="#a63a2a" fill-opacity=".3"/>
+      <rect x="200" y="50"  width="100" height="50"/>
+      <rect x="0"   y="100" width="100" height="50"/>
+      <rect x="100" y="100" width="100" height="50"/>
+      <rect x="200" y="100" width="100" height="50"/>
+    </g>
+    <circle cx="150" cy="75" r="4" fill="#2f2a1d"/>
+    <g font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#7e2b1f" text-anchor="middle">
+      <text x="150" y="70">wx4g0b</text>
+      <text x="50" y="80">wx4g08</text><text x="250" y="80">wx4g10</text>
+      <text x="150" y="35">wx4g0c</text><text x="150" y="130">wx4fbz?</text>
+    </g>
+    <g stroke="#2f2a1d" stroke-width="1" stroke-dasharray="3 3">
+      <line x1="150" y1="25" x2="150" y2="125"/><line x1="50" y1="75" x2="250" y2="75"/>
+    </g>
+    <text x="150" y="185" font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="13" fill="#7e2b1f" text-anchor="middle">9 格 · 3.66 × 1.83 km 矩形</text>
+    <text x="150" y="203" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#98906f" text-anchor="middle">纵向半径只有横向一半</text>
+  </g>
+  <!-- H3 k=2 -->
+  <g transform="translate(400,12)">
+    <g transform="translate(30,40)" stroke="#2f6b52" fill="#d7e4da">
+      <path d="M 30 0 L 52 13 L 52 39 L 30 52 L 8 39 L 8 13 Z" fill="#234f3c" fill-opacity=".55"/>
+      <g fill-opacity=".45" stroke-width="1.2">
+        <path d="M 52 -13 L 74 0 L 74 26 L 52 39 L 30 26 L 30 0 Z" fill="#2f6b52" fill-opacity=".3"/>
+        <path d="M 8 -13 L 30 0 L 30 26 L 8 39 L -14 26 L -14 0 Z" fill="#2f6b52" fill-opacity=".3"/>
+        <path d="M 74 13 L 96 26 L 96 52 L 74 65 L 52 52 L 52 26 Z" fill="#2f6b52" fill-opacity=".25"/>
+        <path d="M -14 13 L 8 26 L 8 52 L -14 65 L -36 52 L -36 26 Z" fill="#2f6b52" fill-opacity=".25"/>
+        <path d="M 52 39 L 74 52 L 74 78 L 52 91 L 30 78 L 30 52 Z" fill="#2f6b52" fill-opacity=".25"/>
+        <path d="M 8 39 L 30 52 L 30 78 L 8 91 L -14 78 L -14 52 Z" fill="#2f6b52" fill-opacity=".25"/>
+        <path d="M 96 0 L 118 13 L 118 39 L 96 52 L 74 39 L 74 13 Z" fill="#d7e4da" fill-opacity=".5"/>
+        <path d="M -36 0 L -14 13 L -14 39 L -36 52 L -58 39 L -58 13 Z" fill="#d7e4da" fill-opacity=".5"/>
+        <path d="M 96 26 L 118 39 L 118 65 L 96 78 L 74 65 L 74 39 Z" fill="#d7e4da" fill-opacity=".35"/>
+        <path d="M -36 26 L -14 39 L -14 65 L -36 78 L -58 65 L -58 39 Z" fill="#d7e4da" fill-opacity=".35"/>
+        <path d="M 52 65 L 74 78 L 74 104 L 52 117 L 30 104 L 30 78 Z" fill="#d7e4da" fill-opacity=".35"/>
+        <path d="M 8 65 L 30 78 L 30 104 L 8 117 L -14 104 L -14 78 Z" fill="#d7e4da" fill-opacity=".35"/>
+        <path d="M 74 52 L 96 65 L 96 91 L 74 104 L 52 91 L 52 65 Z" fill="#d7e4da" fill-opacity=".3"/>
+        <path d="M -14 52 L 8 65 L 8 91 L -14 104 L -36 91 L -36 65 Z" fill="#d7e4da" fill-opacity=".3"/>
+        <path d="M 30 26 L 52 39 L 52 65 L 30 78 L 8 65 L 8 39 Z" fill="#d7e4da" fill-opacity=".3"/>
+        <path d="M 74 0 L 96 13 L 96 39 L 74 52 L 52 39 L 52 13 Z" fill="#d7e4da" fill-opacity=".3"/>
+        <path d="M 8 0 L 30 13 L 30 39 L 8 52 L -14 39 L -14 13 Z" fill="#d7e4da" fill-opacity=".3"/>
+        <path d="M 30 52 L 52 65 L 52 91 L 30 104 L 8 91 L 8 65 Z" fill="#d7e4da" fill-opacity=".3"/>
+      </g>
+      <circle cx="30" cy="26" r="4" fill="#2f2a1d"/>
+      <g font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#234f3c" text-anchor="middle">
+        <text x="30" y="22">中心</text>
+      </g>
+    </g>
+    <text x="60" y="185" font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="13" fill="#234f3c" text-anchor="middle">19 格 · 近圆覆盖（k = 2）</text>
+    <text x="60" y="203" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#98906f" text-anchor="middle">各向半径 4.8 km ± 边角 6.9 km</text>
+  </g>
+</svg>
+</Figure>
+
+<p>账面三点：其一，Geohash 的“九宫格”因为 2:1 格子，实际是一个<strong>扁矩形</strong>——想盖住同样大的圆，得取 5×3 或 3×5 的格子阵，代码立刻不再优雅；其二，H3 的闭式解逐格核对无误（7、19、37，<code class="inl">3k(k+1)+1</code>）；其三，覆盖半径的均匀性肉眼可见——第五讲判例五的判决，数字作证完毕。</p>
+
+<h2><span class="sn">§ 7.4</span>实验四：面积均匀性普查</h2>
+
+<p>最后一个实验给“均匀性”开全体大会。先把瓦片的账算对——这里有一处常见的教学含混，值得当堂澄清：</p>
+
+<div class="board">
+  <p class="fml">墨卡托的两本账：视觉膨胀 1/cos²φ 与地面覆盖 ×cos²φ，互为倒数</p>
+  <p>正着看：一块固定的地面（比如格陵兰），在图上被放大 <code class="inl">1/cos²φ</code> 倍——纬度 60° 放大 4 倍，这是“格陵兰看起来和非洲一样大”的原因。<br/>
+     反着看：图上固定的一块（比如一张 z12 瓦片），在地面只覆盖 <code class="inl">cos²φ</code> 倍——等角投影保形状不保面积，瓦片的地面足迹随纬度缩小。</p>
+  <p class="why">把这两本账分开记，才不至于把“图上很大”误读成“地上很大”。统计关心的永远是第二本账。</p>
+</div>
+
+<pre class="code">z, n = 12, 2**12
+T = 360 / n                      <span class="cm"># 瓦片经度跨度（度）</span>
+for lat in (0, 23.5, 39.9, 60, 80):
+    side = T * 111.32 * math.cos(math.radians(lat))   <span class="cm"># 等角 ⟹ 地面近方形</span>
+    print(lat, round(side, 2), round(side**2, 1))
+
+<span class="cm"># H3：各纬度抽样称重（res 7, 每 15° 一站）</span>
+for la in range(-75, 76, 15):
+    print(la, h3.cell_area(h3.latlng_to_cell(la, 116.4, 7), unit='km^2'))</pre>
+
+<pre class="term">$ python3 census.py
+z12 瓦片地面边长/面积：    H3 res7 各纬度面积：
+纬度  0°: 9.78 km  95.7 km²     纬度-75°: 5.583 km²
+纬度 23.5°: 8.97 km  80.5 km²     纬度-60°: 6.099 km²
+纬度 39.9°: 7.51 km  56.4 km²     纬度-45°: 5.410 km²
+纬度 60°: 4.89 km  23.9 km²     纬度-30°: 3.827 km²
+纬度 80°: 1.70 km   2.9 km²     纬度-15°: 4.172 km²
+                                纬度  0°: 4.960 km²
+极差（80° / 0°）≈ 1/33         纬度 30°: 4.336 km²  …  75°: 6.072 km²
+                                全球采样: min 3.25  max 6.23  平均 5.28</pre>
+
+<Figure no="7-2" caption="面积均匀性普查结果（对数比例尺）。瓦片（赭金）随纬度坍缩 33 倍；Geohash（朱砂）中纬尚可、趋极失真；H3（铜绿）全谱摆幅不足 2 倍。均匀性的排位，数字盖章。">
+<svg viewBox="0 0 660 230" role="img" aria-label="面积均匀性条形对比">
+  <g font-family="ui-monospace,Menlo,monospace" font-size="11">
+    <!-- 瓦片行 -->
+    <text x="30" y="40" fill="#7c5712">瓦片 z12</text>
+    <g fill="#a2721b" fill-opacity=".85">
+      <rect x="110" y="28" width="500" height="16"/>  <!-- 95.7 → 满宽 -->
+      <rect x="110" y="50" width="421" height="16"/>  <!-- 80.5 -->
+      <rect x="110" y="72" width="295" height="16"/>  <!-- 56.4 -->
+      <rect x="110" y="94" width="125" height="16"/>  <!-- 23.9 -->
+      <rect x="110" y="116" width="15" height="16"/>  <!-- 2.9 -->
+    </g>
+    <g fill="#7c5712">
+      <text x="620" y="40" text-anchor="end">95.7</text>
+      <text x="536" y="62">80.5</text>
+      <text x="410" y="84">56.4</text>
+      <text x="240" y="106">23.9</text>
+      <text x="130" y="128">2.9</text>
+    </g>
+    <text x="100" y="40" text-anchor="end" fill="#98906f">0°</text>
+    <text x="100" y="62" text-anchor="end" fill="#98906f">23.5°</text>
+    <text x="100" y="84" text-anchor="end" fill="#98906f">39.9°</text>
+    <text x="100" y="106" text-anchor="end" fill="#98906f">60°</text>
+    <text x="100" y="128" text-anchor="end" fill="#98906f">80°</text>
+    <!-- H3 行 -->
+    <text x="30" y="172" fill="#234f3c">H3 res7</text>
+    <g stroke="#2f6b52" stroke-width="1.4">
+      <line x1="157" y1="160" x2="157" y2="186"/>  <!-- min 3.25 -->
+      <line x1="264" y1="160" x2="264" y2="186"/>  <!-- 264? recompute: scale 500px per log? -->
+    </g>
+    <rect x="157" y="168" width="107" height="10" fill="#2f6b52" fill-opacity=".3"/>
+    <g fill="#234f3c" font-size="10.5">
+      <text x="150" y="156">min 3.25</text>
+      <text x="272" y="156">max 6.23</text>
+      <text x="410" y="183" fill="#98906f">采样均值 5.28</text>
+    </g>
+    <text x="30" y="214" fill="#98906f" font-size="10">Geohash：中纬格子近 5 km²；纬度 80° 处横向塌缩约 10 倍（cos80°），趋极发散</text>
+  </g>
+</svg>
+</Figure>
+
+<p>普查结论誊录如下：z12 瓦片从赤道到纬度 80°，地面面积缩小 33 倍——莫斯科统计区若与新加坡同层对比，秤就先坏了；Geohash 在中纬度尚算体面，但高纬格子横向按 <code class="inl">cos φ</code> 塌缩，趋极无界；H3 全谱摆幅不足 2 倍，且提供逐格称重的 <code class="inl">cell_area</code>——第五讲的“面积均匀性”一行，至此三审定谳。</p>
+
+<h2><span class="sn">§ 7.5</span>结课：回收主线</h2>
+
+<p>七讲到此收束。回收序章立下的那条主线：</p>
+
+<blockquote class="q">球面是连续的，计算是离散的。格网是这场冲突的和解方案——而和解的方式不止一种：为眼睛的，是金字塔的层级；为计数器的，是一维的前缀；为度量的，是球面上的六边形。</blockquote>
+
+<p>最后给诸位留三句话，权当课程的行李：</p>
+
+<ul class="plain">
+  <li><strong>格网是度量衡，不是工具箱。</strong>选格子即选裁判——它将替你裁决“附近”“一样大”“下一层”的全部含义。</li>
+  <li><strong>每种美德都有裂缝，每道裂缝都有出处。</strong>四叉树的层级买了面积失匀，位交错买了边界翻脸，六边形买了依赖与边界溢出。看懂账单，才配谈取舍。</li>
+  <li><strong>第一性原理不生产结论，只生产推导。</strong>本讲义若有一处数字令你生疑——请务必亲手复算。这既是第七讲的初衷，也是做学问的全部尊严。</li>
+</ul>
+
+<section class="recap">
+  <h2><span class="sn">∎</span>本讲小结</h2>
+  <p>四个实验当堂结案：三个名字一一点名（3372/1552、wx4g0b、8731aa428ffffff）；日界线 222 米，Geohash 九字全异而 H3 同格——裂缝与地盘画押；邻域对账，九宫格扁矩形对六边形近圆，闭式解逐项核对；面积普查，瓦片 33 倍坍缩、Geohash 趋极发散、H3 摆幅不足 2 倍。主线回收：三种格网，三个雇主，一套第一性原理。</p>
+</section>
+
+<section class="exercises">
+  <ol>
+    <li>把实验二的两个点改到纬度 89.9°、相距 111 米，重跑三个系统。预言哪个系统会“失明”？<span class="hint">（geohash 的经度位在高纬物理上塌缩；瓦片已截断；H3 无恙——但请当心五边形。）</span></li>
+    <li>用实验三的方法为“半径 5 公里的查询”设计 Geohash 方案：取几字符、取几乘几的格子阵？与 H3 的 k 几环等价？各自要取多少格子？</li>
+    <li>本讲义的每一个数字都可复算。挑一个你最不信的，验它，然后——若它错了，请务必写信告诉我。这门课的勘误表，永远虚席以待。</li>
+  </ol>
+</section>
+</Book>

@@ -1,0 +1,15 @@
+{
+  "name": "grid-lectures",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "《铺满地球》——瓦片、Geohash 与 H3 的格网原理讲义",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "astro": "^5.7.0"
+  }
+}

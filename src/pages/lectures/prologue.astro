@@ -1,0 +1,132 @@
+---
+import Book from '../../layouts/Book.astro';
+import ChapHead from '../../components/ChapHead.astro';
+import Figure from '../../components/Figure.astro';
+---
+<Book crumb="开讲之前" slug="prologue" title="开讲之前">
+<ChapHead
+  medal="序" latin="PROLOGVS" title="开讲之前"
+  epigraph="大地上本没有格子；要把空间算起来的人多了，才有了格子。"
+    guides={[
+    '这本讲义共七讲，比较三种把地球变成整数的办法：瓦片金字塔、Geohash、H3 六边形索引。它们不是三种可以互相替换的工具，而是对同一个根本矛盾的三种回答。',
+    '开讲之前，先把主线、记号和读法交代清楚。这一章没有推导，只有约定。'
+  ]} />
+
+<h2><span class="sn">§ 0.1</span>一件小而根本的事</h2>
+
+<p class="lead">诸位做地理系统，迟早会撞上同一堵墙：<strong>地球是连续的，而计算机是离散的。</strong>经纬度可以取 39.9042°，也可以取 39.90420001°，中间永远还能再挤进一个数——这样的对象没法建索引，没法分桶，没法作 JOIN 的键。要让空间进入计算，第一步必须是<strong>离散化</strong>：把连续的球面切成一格一格，每一格配一个整数或字符串的名字。</p>
+
+<p>这件事看起来是工程杂务，其实是整个空间计算的<strong>地基</strong>。格子切得如何，决定了地图能不能缩放、附近的车能不能查到、两个商圈的热力能不能比较。本讲义要论证的观点只有一个：</p>
+
+<blockquote class="q">格网不是数据结构的选择题，而是度量衡的选择题——你选了哪种格子，就默认接受了它对距离、面积、邻域的全部裁判权。</blockquote>
+
+<p>市面上讲这三样东西的资料并不少，但多数是工具手册式的：先给 API，再给例子，最后一张对比表。本讲义反其道而行——先从第一性原理把每一种格子<strong>推导</strong>出来，让它的优点和裂缝都成为必然，而不是被背诵的结论。推导所需的数学不超过三角函数和一点位运算，但每一步我都要求它站得住。</p>
+
+<h2><span class="sn">§ 0.2</span>三个雇主：眼睛、索引、计数器</h2>
+
+<p>离散化没有唯一正确的做法，因为<strong>需求本身是分裂的</strong>。全书请诸位记住三位“雇主”，每一种格网本质上都在给其中一位打工：</p>
+
+<ul class="plain">
+  <li><strong>眼睛</strong>要的是<strong>分细节层级地看</strong>：缩放到全国时不必画出每条小巷，缩放到街道时又不能糊成一片。这需要一种<strong>按视野密度分级</strong>的切法——瓦片金字塔为此而生。</li>
+  <li><strong>索引</strong>要的是<strong>把“附近”变成集合运算</strong>：给定一个点，圈出半径一公里的格子，在数据库里做一次整数集合匹配。这需要一种<strong>邻居关系规整、格子大小可比</strong>的切法——H3 为此而生。</li>
+  <li><strong>计数器</strong>要的是<strong>一个可以排序、可以当前缀的键</strong>：把海量的点分桶去重、按粗粒度聚合、给缓存做键。这需要一种<strong>能折叠进一维</strong>的切法——Geohash 为此而生。</li>
+</ul>
+
+<p>三份需求互相冲突：眼睛要金字塔式的层级渲染，索引要均匀的度量，计数器要一维的顺序。这解释了本讲义最重要的判断——<strong>三者不是竞争关系，是分工关系</strong>。一个成熟的地图系统里，它们往往同时在场，各自守一段。</p>
+
+<Figure no="0-1" caption="三位雇主与三条路径。眼睛、索引、计数器各自雇了一位格网匠人；匠人的手艺（投影、编码、剖分）在后续各讲依次拆开。">
+<svg viewBox="0 0 660 208" role="img" aria-label="三位雇主示意图">
+  <defs>
+    <marker id="ar0" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L8 4 L0 8 z" fill="#98906f"/>
+    </marker>
+  </defs>
+  <!-- 雇主行 -->
+  <g font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="15" text-anchor="middle">
+    <rect x="14" y="26" width="170" height="44" fill="#f0e3c4" stroke="#a2721b" stroke-width="1.5"/>
+    <text x="99" y="45" fill="#7c5712">眼睛 · 渲染</text>
+    <text x="99" y="63" font-size="11" fill="#98906f" font-family="ui-monospace,Menlo,monospace">按层级看世界</text>
+    <rect x="245" y="26" width="170" height="44" fill="#f2ddd3" stroke="#a63a2a" stroke-width="1.5"/>
+    <text x="330" y="45" fill="#7e2b1f">索引 · 查询</text>
+    <text x="330" y="63" font-size="11" fill="#98906f" font-family="ui-monospace,Menlo,monospace">“附近”变成集合</text>
+    <rect x="476" y="26" width="170" height="44" fill="#d7e4da" stroke="#2f6b52" stroke-width="1.5"/>
+    <text x="561" y="45" fill="#234f3c">计数器 · 聚合</text>
+    <text x="561" y="63" font-size="11" fill="#98906f" font-family="ui-monospace,Menlo,monospace">可排序的桶</text>
+  </g>
+  <!-- 箭头 -->
+  <g stroke="#98906f" stroke-width="1.3" fill="none">
+    <path d="M 99 70 C 99 100, 160 96, 218 112" marker-end="url(#ar0)"/>
+    <path d="M 330 70 C 330 96, 320 92, 320 112" marker-end="url(#ar0)"/>
+    <path d="M 561 70 C 561 100, 500 96, 442 112" marker-end="url(#ar0)"/>
+  </g>
+  <!-- 三条路径 -->
+  <g font-family="ui-monospace,Menlo,monospace" font-size="11.5" text-anchor="middle">
+    <rect x="150" y="118" width="140" height="52" fill="#fcf9f0" stroke="#a2721b" stroke-width="1.6"/>
+    <text x="220" y="140" fill="#7c5712" font-weight="600">瓦片金字塔</text>
+    <text x="220" y="158" fill="#98906f">四叉树 + 墨卡托</text>
+    <rect x="260" y="118" width="140" height="52" fill="#fcf9f0" stroke="#a63a2a" stroke-width="1.6" transform="translate(0,0)" opacity="0"/>
+    <rect x="260" y="118" width="140" height="52" fill="#fcf9f0" stroke="#a63a2a" stroke-width="1.6" opacity="0"/>
+    <rect x="270" y="118" width="140" height="52" fill="#fcf9f0" stroke="#a63a2a" stroke-width="1.6"/>
+    <text x="340" y="140" fill="#7e2b1f" font-weight="600">Geohash</text>
+    <text x="340" y="158" fill="#98906f">Z 曲线 + Base32</text>
+    <rect x="390" y="118" width="140" height="52" fill="#fcf9f0" stroke="#2f6b52" stroke-width="1.6"/>
+    <text x="460" y="140" fill="#234f3c" font-weight="600">H3</text>
+    <text x="460" y="158" fill="#98906f">二十面体 + 六边形</text>
+  </g>
+  <text x="330" y="196" font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="13" fill="#98906f" text-anchor="middle">同一场冲突的三份和解书：连续的球面 ⟶ 离散的整数</text>
+</svg>
+</Figure>
+
+<h2><span class="sn">§ 0.3</span>记号与几个约定</h2>
+
+<p>全书坐标一律采用 WGS84 经纬度：纬度 <code class="inl">lat ∈ [−90°, +90°]</code>，经度 <code class="inl">lon ∈ [−180°, +180°]</code>。除特别说明，示例坐标取北京 (<code class="inl">39.9042°N, 116.4074°E</code>)——它会在七讲里反复出现，当“标准试样”用。</p>
+
+<p>三色约定请认牢，全书所有图表共用：</p>
+
+<ul class="plain">
+  <li><span class="t-tile">赭金——瓦片</span>：三个整数 <code class="inl">z/x/y</code>，金字塔层级世界；</li>
+  <li><span class="t-geo">朱砂——Geohash</span>：一串 Base32 字符，一维排序世界；</li>
+  <li><span class="t-h3">铜绿——H3</span>：一个 64 位整数，球面六边形世界。</li>
+</ul>
+
+<p>书中数字凡属关键数据（格子尺寸、层级面积、编码实例），都在第七讲的动手课里用代码核过一遍，诸君可复算。凡我未经核实而引用的约数，行文里会带“约”“量级”字样——这本是做学问的本分，不值得专门声明，只是如今的讲义常忘了它。</p>
+
+<h2><span class="sn">§ 0.4</span>路线图</h2>
+
+<p>七讲的次序是刻意安排的，如同一门课的推进：先立问题，再看三个解答，最后对垒、选型、动手。前四讲是“原理”，后三讲是“裁判”。</p>
+
+<Figure no="0-2" caption="全书路线。第一讲立起量化问题；第二、三、四讲分别推出瓦片、Geohash、H3 的必然性；第五讲三方对垒；第六讲选型；第七讲动手核数。">
+<svg viewBox="0 0 660 118" role="img" aria-label="全书七讲路线图">
+  <path d="M 46 52 H 620" stroke="#b7ab8a" stroke-width="1.4" stroke-dasharray="2 7" fill="none"/>
+  <g fill="#a2721b">
+    <circle cx="60" cy="52" r="5"/><circle cx="150" cy="52" r="5" fill="#a63a2a"/><circle cx="240" cy="52" r="5" fill="#a63a2a"/>
+    <circle cx="330" cy="52" r="5" fill="#2f6b52"/><circle cx="420" cy="52" r="5" fill="#2f6b52"/>
+    <circle cx="510" cy="52" r="5" fill="#98906f"/><circle cx="600" cy="52" r="6" fill="#2f2a1d"/>
+  </g>
+  <g font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="13" fill="#2f2a1d" text-anchor="middle">
+    <text x="60" y="30">一 · 问题的起源</text>
+    <text x="150" y="30">二 · 瓦片</text><text x="240" y="30">三 · Geohash</text>
+    <text x="330" y="30">四 · H3</text>
+    <text x="420" y="30">五 · 对垒</text>
+    <text x="510" y="30">六 · 选型</text>
+    <text x="600" y="30">七 · 动手</text>
+  </g>
+  <g font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#98906f" text-anchor="middle">
+    <text x="60" y="76">连续 ⟶ 离散</text><text x="195" y="76">两个“按层级切”的方案</text>
+    <text x="375" y="76">为度量而切</text><text x="555" y="76">裁判与核数</text>
+  </g>
+  <path d="M 106 82 H 132 M 285 82 H 330 M 348 82 H 393 M 453 82 H 460" stroke="#d9cfb2" stroke-width="1"/>
+</svg>
+</Figure>
+
+<section class="recap">
+  <h2><span class="sn">∎</span>序章要领</h2>
+  <p>离散化是空间计算的入场券；需求分裂为渲染、索引、聚合三路；三种格网分别服务其一，故本讲义以“分工”而非“排名”作结。带这三句话进第一讲，就够了。</p>
+</section>
+
+<section class="exercises">
+  <ol>
+    <li>在你手头的系统里找一处“经纬度直接当字符串用”的地方（比如缓存键或日志字段），想想它离散化成格子之后，哪些查询会突然变便宜。<span class="hint">（提示：前缀匹配、等值 JOIN。）</span></li>
+  </ol>
+</section>
+</Book>

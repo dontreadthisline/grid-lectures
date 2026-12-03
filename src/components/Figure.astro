@@ -1,0 +1,9 @@
+---
+const { no, caption, wide } = Astro.props;
+const cls = wide ? 'fig wide' : 'fig';
+const id = `fig-${no}`;
+---
+<figure class={cls} id={id}>
+  <div class="frame"><slot /></div>
+  <figcaption><b>图 {no}</b>{caption}</figcaption>
+</figure>

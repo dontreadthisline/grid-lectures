@@ -1,0 +1,26 @@
+---
+const { medal, latin, title, epigraph, cite, guides } = Astro.props;
+---
+<header class="chap-head">
+  <div class="lec-tag">
+    <div class="medal" aria-hidden="true">
+      <span class="nu">{medal}</span>
+      <span class="la">{latin}</span>
+    </div>
+    <div>
+      <span class="series">{medal.length === 1 ? `第 ${medal} 讲` : '序 章'} · {latin}</span>
+      <h1>{title}</h1>
+    </div>
+  </div>
+  {epigraph && (
+    <p class="epigraph">
+      {epigraph}
+      {cite && <cite>—— {cite}</cite>}
+    </p>
+  )}
+  {guides && (
+    <div class="guide">
+      {guides.map((g: string) => <p>{g}</p>)}
+    </div>
+  )}
+</header>

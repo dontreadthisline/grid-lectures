@@ -1,0 +1,359 @@
+---
+import Book from '../../layouts/Book.astro';
+import ChapHead from '../../components/ChapHead.astro';
+import Figure from '../../components/Figure.astro';
+
+// 生成 Z 曲线 path（Morton 序）
+function zpath(order: number): string {
+  const n = Math.pow(2, order);
+  const pts: [number, number][] = [];
+  for (let i = 0; i < n * n; i++) {
+    let x = 0, y = 0, v = i;
+    for (let b = 0; b < order; b++) {
+      y |= (v & 1) << b; v >>= 1;
+      x |= (v & 1) << b; v >>= 1;
+    }
+    pts.push([x, y]);
+  }
+  const S = 60 / n;
+  return 'M ' + pts.map(([x, y]) => `${(x + .5) * S + 20} ${(y + .5) * S + 20}`).join(' L ');
+}
+const z1 = zpath(1), z2 = zpath(2), z3 = zpath(3);
+---
+<Book crumb="Geohash" slug="03-geohash" title="Geohash">
+<ChapHead
+  medal="三" latin="DE GEOHASH" title="Geohash：一维化的道路"
+  epigraph="平面没有次序；次序是记账的人强行画上去的线。"
+    guides={[
+    '第二讲的瓦片在平面上动刀；本讲换一个釜底抽薪的思路——干脆把二维折叠进一维。我们要推出：只要肯接受“忽方忽长”的格子与偶尔翻脸的边界，经纬度就能变成一个可排序、可前缀的字符串。',
+    '本讲结束时，诸君应当能手工完成一次 Geohash 编码，并说出它的三道裂缝各出在哪里。'
+  ]} />
+
+<h2><span class="sn">§ 3.1</span>换一条思路：不切地图，切坐标轴</h2>
+
+<p class="lead">金字塔方案的前提是<strong>先投影、再切平面</strong>。Geohash 的作者 Gustavo Niemeyer 在 2008 年提出的方案却几乎不碰几何——他只做了一件账房先生都会做的事：<strong>给每个坐标记一个账本号</strong>。</p>
+
+<p>动机朴素：当年他想要一个能把坐标写进 URL 的短字符串——<code class="inl">geohash.org/wx4g0b</code> 谁都能念。但这件小事踩在一条深水区的礁石上：<strong>字符串有字典序，平面没有天然的字典序</strong>。要让“排序”和“前缀”这些一维世界的福利落到二维头上，必须先回答——按什么顺序走遍平面？</p>
+
+<div class="aside">
+  <p>把这个问题想透的人比 Niemeyer 早半个世纪：1890 年皮亚诺构造出第一条<strong>空间填充曲线</strong>，证明一条连续的线可以穿过正方形里的每一个点；次年希尔伯特给出了更“均匀”的版本。他们的本意是拓扑学的（维数能否这样定义），却在计算机时代被空间索引请去当了两班倒的工人。</p>
+</div>
+
+<h2><span class="sn">§ 3.2</span>皮亚诺的遗产：Z 曲线</h2>
+
+<p>诸位请看这条曲线怎么长出来。取一个 2×2 的方块，从左上出发，走一个“Z”字——这是 1 阶。2 阶的规则是：把每个方块再分成 2×2，在每个小方块里画一个缩小并旋转的 Z，再把四个 Z 的端点顺次连起来。如此往复，3 阶、4 阶……曲线越来越密，终将穿过平面上的每一个格子中心。</p>
+
+<Figure no="3-1" caption="Z 曲线（莫顿序）的递归生长：1 阶 4 格，2 阶 16 格，3 阶 64 格。格子沿曲线的访问顺序编号——两个编号相邻的格子，空间上几乎总相邻；但每一阶的接缝处（箭头所指），编号相邻与空间相邻被撕裂。">
+<svg viewBox="0 0 660 130" role="img" aria-label="Z 曲线递归生长">
+  <g fill="none" stroke="#a63a2a" stroke-width="2.2" stroke-linejoin="round">
+    <path d={z1}/>
+    <path d={z2} stroke-width="1.6"/>
+    <path d={z3} stroke-width="1.1"/>
+  </g>
+  <g stroke="#d9cfb2" stroke-width="1" fill="none">
+    <rect x="20" y="20" width="60" height="60"/>
+    <rect x="110" y="20" width="60" height="60"/>
+    <rect x="200" y="20" width="60" height="60"/>
+  </g>
+  <!-- 各阶起点终点 -->
+  <g fill="#a63a2a">
+    <circle cx="35" cy="35" r="4"/><circle cx="35" cy="65" r="4" fill="#f7f2e6" stroke="#a63a2a" stroke-width="1.6"/>
+    <circle cx="145" cy="35" r="3" opacity=".8"/><circle cx="205" cy="35" r="3" opacity=".8"/>
+  </g>
+  <!-- 接缝标注 -->
+  <g stroke="#a63a2a" stroke-width="1" opacity=".55" stroke-dasharray="3 3">
+    <line x1="150" y1="20" x2="150" y2="80"/>
+  </g>
+  <text x="150" y="98" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#7e2b1f" text-anchor="middle">2 阶接缝</text>
+  <text x="240" y="98" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#98906f" text-anchor="middle">3 阶（64 格）</text>
+  <text x="50" y="98" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#98906f" text-anchor="middle">1 阶（4 格）</text>
+  <text x="330" y="60" font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="15" fill="#2f2a1d">关键性质：沿曲线走，</text>
+  <text x="330" y="84" font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="15" fill="#2f2a1d">“编号相邻”≈“空间相邻”，</text>
+  <text x="330" y="108" font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="15" fill="#7e2b1f">只在接缝处失手。</text>
+</svg>
+</Figure>
+
+<p>但这条曲线最要紧的既不是形状，也不是“填充”，而是它背后一个<strong>纯位运算</strong>的编号法。把格子的行号 <code class="inl">y</code> 与列号 <code class="inl">x</code> 的二进制位<strong>交错</strong>（interleave），得到一个整数——沿 Z 曲线的次序，就是这个整数的大小次序：</p>
+
+<div class="board">
+  <p class="fml">莫顿码 = y₀ x₀ y₁ x₁ y₂ x₂ …（两位两位交错进一个整数）</p>
+  <p>例如 <code class="inl">x = 3 = (011)</code>，<code class="inl">y = 5 = (101)</code>：交错得 <code class="inl">y₀x₀y₁x₁y₂x₂ = 1 0 0 1 1 1 = 100111₂ = 39</code>。相邻的莫顿码只在低位翻动；而 Z 曲线的一次大跳，恰对应高位的一次翻动。<strong>空间顺序被折叠进了数字大小。</strong></p>
+  <p class="why">Z 曲线就是莫顿码按大小排序后画出来的轨迹。所以“用一维顺序逼近二维邻近”这句口号，落地只是“位交错”四个字——这是它工程上便宜的根本原因。</p>
+</div>
+
+<h2><span class="sn">§ 3.3</span>编码车间：从坐标到字符串</h2>
+
+<p>Geohash 把这套思想直接安在经纬度上，全程只有“二分 + 记账”两个动作。每一步问一个问题：“你在中点的东边还是西边？北边还是南边？”答“是”记 1，答“否”记 0；<strong>经度问一次、纬度问一次，交替进行，从经度开始</strong>：</p>
+
+<div class="board">
+  <p>区间二分，交替记账：<code class="inl">经₀ 纬₀ 经₁ 纬₁ 经₂ 纬₂ …</code></p>
+  <p>问“经度在中点以东吗”，把区间折半；问“纬度在中点以北吗”，折半。30 个问题问完，坐标被夹在一个约 <code class="inl">1.2 km × 0.6 km</code> 的格子里。</p>
+  <p class="why">注意与瓦片的对照：瓦片是先投影、后取整，一次完成；Geohash 是逐位逼近，永不取整——精度随位数增长，这就是它的“变长层级”。</p>
+</div>
+
+<p>把 30 个 bit 按 5 个一组切开，每组查 Base32 表（<code class="inl">0-9 b-z</code>，剔掉 <code class="inl">a i l o</code> 四个易混字母）得 6 个字符。北京 (<code class="inl">39.9042, 116.4074</code>) 的完整编码过程如下——这张表值得逐行读一遍，每一行都是一次真实的二分：</p>
+
+<table class="sheet">
+  <caption>表 3-1 · 北京 (39.9042, 116.4074) 的 Geohash 编码，逐步区间收窄（真实计算）</caption>
+  <thead><tr><th>字符</th><th>二进制</th><th>五位含义</th><th>经度区间收窄</th><th>纬度区间收窄</th></tr></thead>
+  <tbody>
+    <tr><td class="num t-geo">w</td><td class="num">11100</td><td>经纬经纬经</td><td>180 → [0,180] → [90,180] → [90,135]</td><td>90 → [0,90] → [0,45]</td></tr>
+    <tr><td class="num t-geo">x</td><td class="num">11101</td><td>纬经纬经纬</td><td>135 → [112.5,135] → [112.5,123.75]</td><td>45 → [22.5,45] → [33.75,45] → [39.375,45]</td></tr>
+    <tr><td class="num t-geo">4</td><td class="num">00100</td><td>经纬经纬经</td><td>123.75 → [112.5,118.125] → [115.3,118.125] → [115.3,116.72]</td><td>39.375 → [39.375,42.19] → [39.375,40.78]</td></tr>
+    <tr><td class="num t-geo">g</td><td class="num">01111</td><td>纬经纬经纬</td><td>116.72 → [116.02,116.72] → [116.37,116.72]</td><td>40.78 → [39.375,40.08] → [39.73,40.08] → [39.90,40.08]</td></tr>
+    <tr><td class="num t-geo">0</td><td class="num">00000</td><td>经纬经纬经</td><td>116.72 → [116.37,116.54] → [116.37,116.46] → [116.37,116.41]</td><td>39.90 → [39.90,39.99] → [39.90,39.95]</td></tr>
+    <tr><td class="num t-geo">b</td><td class="num">01010</td><td>纬经纬经纬</td><td>116.41 → [116.39,116.41] → [116.40,116.41]</td><td>39.91 → [39.90,39.92] → [39.90,39.91] → [39.9023,39.9078]</td></tr>
+  </tbody>
+</table>
+
+<p>六个字符问完，格子收窄到 <code class="inl">纬 [39.9023, 39.9078] × 经 [116.4001, 116.4111]</code>——一个 <code class="inl">约 1.22 km × 0.61 km</code> 的长方形。答案：<code class="inl t-geo">wx4g0b</code>。</p>
+
+<p>这张表里藏着一个绝妙的细节，请诸位注意<strong>“五位含义”那一列的轮换</strong>：偶数位字符是“经纬经纬经”（3 经位 + 2 纬位），奇数位字符是“纬经纬经纬”（2 经位 + 3 纬位）。因为 5 是奇数，经纬位不可能整齐对半——多出的一位轮流坐庄。后果是格子形状按字符长度的奇偶<strong>振荡</strong>：</p>
+
+<ul class="plain">
+  <li>奇数个字符：经纬 bit 数相差恰 1，格子在角度上近于<strong>正方形</strong>（如 5 字符的 4.89 km × 4.89 km）；</li>
+  <li>偶数个字符：经纬 bit 数打平，但经度范围本来就宽一倍（360° vs 180°），格子是 <strong>2:1 的横长方形</strong>（如 6 字符的 1.22 km × 0.61 km）。</li>
+</ul>
+
+<Figure no="3-2" caption="格子形状的奇偶振荡（尺寸为赤道处实测量）。奇数字符近方形，偶数字符 2:1 横长；每加一个字符，格子缩小约 32 倍。">
+<svg viewBox="0 0 660 210" role="img" aria-label="Geohash 格子尺寸奇偶振荡">
+  <g font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#7e2b1f">
+    <!-- 长度1: 45° x 22.5° ≈ 5000x2500km 方形(角度45x45) hmm 角度上45°x45°方 -->
+    <!-- 用角度真实比例: len1 45x45 (方), len2 11.25x5.625 (2:1), len3 1.4x1.4 (方), len4 0.35x0.176 (2:1) -->
+    <!-- 统一放大展示: len1 scale x1, len2 x8, len3 x64(截), len4 ... -->
+  </g>
+  <g>
+    <!-- len1: 45x45° -->
+    <rect x="40" y="30" width="90" height="90" fill="#f2ddd3" stroke="#a63a2a" stroke-width="1.8"/>
+    <!-- len2: 11.25 x 5.625 (x8 = 90x45) -->
+    <rect x="200" y="75" width="90" height="45" fill="#f2ddd3" stroke="#a63a2a" stroke-width="1.8"/>
+    <!-- len3: 1.406x1.406 (x64 → 90x90) -->
+    <rect x="360" y="30" width="90" height="90" fill="#f2ddd3" stroke="#a63a2a" stroke-width="1.8"/>
+    <!-- len4: 0.352x0.176 (x256 → 90x45) -->
+    <rect x="520" y="75" width="90" height="45" fill="#f2ddd3" stroke="#a63a2a" stroke-width="1.8"/>
+  </g>
+  <g font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#2f2a1d" text-anchor="middle">
+    <text x="85" y="150">1 字符</text><text x="245" y="144">2 字符</text>
+    <text x="405" y="150">3 字符</text><text x="565" y="144">4 字符</text>
+  </g>
+  <g font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#98906f" text-anchor="middle">
+    <text x="85" y="168">≈5000 km</text><text x="85" y="182">×5000 km</text>
+    <text x="245" y="168">≈1250 km</text><text x="245" y="182">×625 km</text>
+    <text x="405" y="168">≈156 km</text><text x="405" y="182">×156 km</text>
+    <text x="565" y="168">≈39 km</text><text x="565" y="182">×19.5 km</text>
+  </g>
+  <g font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="13" fill="#7e2b1f" text-anchor="middle">
+    <text x="85" y="22">方</text><text x="245" y="68">横 2:1</text><text x="405" y="22">方</text><text x="565" y="68">横 2:1</text>
+  </g>
+  <text x="330" y="205" font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="12.5" fill="#98906f" text-anchor="middle">形状随字符数奇偶振荡（按角度比例绘制，赤道物理尺度标注）</text>
+</svg>
+</Figure>
+
+<h2><span class="sn">§ 3.4</span>前缀的美德</h2>
+
+<p>位交错 + 逐位二分的结构，白送了两件重礼。</p>
+
+<p><strong>第一件：前缀即包含。</strong>看表 3-1——前 5 个 bit 决定字符 <code class="inl">w</code>，前 10 个 bit 决定 <code class="inl">wx</code>……每个前缀对应的，恰是二分过程中某个中间区间。所以 <code class="inl">wx4g0b</code> 的格子必然整个躺在 <code class="inl">wx4g</code> 的格子里，如同俄罗斯套娃。粗细层级不需要单独设计——它就是字符串长度本身。</p>
+
+<p><strong>第二件：一维索引直接可用。</strong>既然“空间顺序 ≈ 字符串顺序”，B 树、LSM、Redis 的有序集合、SQL 的 <code class="inl">ORDER BY</code>，全都无缝接管：</p>
+
+<pre class="code"><span class="kw">SELECT</span> * <span class="kw">FROM</span> points <span class="kw">WHERE</span> geohash <span class="kw">LIKE</span> <span class="cm">'wx4g0%'</span>;   <span class="cm">-- 取 6 字符格子里的所有点</span>
+ZADD fleet <span class="kw">GEO</span> ...                                      <span class="cm">-- Redis 有序集合作空间桶</span></pre>
+
+<p>去重、分桶、粗聚合、缓存键——凡是“把海量点归堆”的活，一个字符串字段全部包办。计数器雇主的账房，至此配齐了算盘。</p>
+
+<h2><span class="sn">§ 3.5</span>三道裂缝</h2>
+
+<p>便宜不会白拿。这条一维化的道路上有三道裂缝，每一道都能追到“位交错”这个根源。</p>
+
+<h3>裂缝一：Z 曲线的翻脸</h3>
+
+<p>“编号相邻≈空间相邻”在接缝处失手。最锋利的例子在日界线上——两个物理距离约 <strong>220 米</strong>的点（真实计算）：</p>
+
+<div class="board">
+  <p class="fml">lon = 179.999°E ⟹ geohash(9) = xbpbpbp20<br/>lon = 179.999°W ⟹ geohash(9) = 80000008p</p>
+  <p>两串字符从头到尾没有一位相同。按字典序，它们的距离远得像天南地北；按物理，一步就能跨过去。这就是第一讲思考题 2 的实锤：<strong>任何一维折叠必然撕裂某些邻接关系</strong>——Z 曲线把撕裂集中到了接缝上。</p>
+  <p class="why">工程补救是“查邻居表”：任何 geohash 的东、西、南、北邻格可以由位运算推算（编码内建的规则），附近查询时取出 3×3 九宫格再合并。裂缝被补丁盖住，但补丁的代价在裂缝二、三里等着。</p>
+</div>
+
+<h3>裂缝二：形状的振荡</h3>
+
+<p>§ 3.3 已见：奇数字符方、偶数字符横。同为“6 字符精度”，格子的长宽比 2:1；做邻域统计时，横向的“一格”与纵向的“一格”根本不是同一把尺。<span class="t-tile">瓦片</span>至少在同一层级内形状一致，Geohash 连这一点也放弃了——均匀性角上，它比瓦片还退一步。</p>
+
+<h3>裂缝三：极地的塌缩</h3>
+
+<p>经度 bit 均匀地切分 360°，但纬线圈的物理长度随纬度按 <code class="inl">cos φ</code> 收缩。赤道处 11.25° 的格子宽约 1250 km；纬度 80° 处，同样 11.25° 只剩约 217 km。到极点附近，格子退化成又高又窄的冰缝——bit 精度一分不少，物理精度名存实亡。北极圈做不了半径查询的桶，这是结构性的，不是调参能救的。</p>
+
+<Figure no="3-3" caption="三道裂缝的地图。日界线两侧编码全异（裂缝一）；同一长度格子忽方忽长（裂缝二）；高纬格子横向塌缩（裂缝三）。朱砂为 Geohash 的世界，越往极地，格子越失真。">
+<svg viewBox="0 0 660 240" role="img" aria-label="Geohash 三道裂缝示意图">
+  <!-- 世界等距圆柱轮廓 -->
+  <rect x="30" y="40" width="600" height="170" fill="#fcf9f0" stroke="#b7ab8a" stroke-width="1.4"/>
+  <!-- 经纬线 -->
+  <g stroke="#e5dcbf" stroke-width="1">
+    <line x1="130" y1="40" x2="130" y2="210"/><line x1="230" y1="40" x2="230" y2="210"/>
+    <line x1="330" y1="40" x2="330" y2="210"/><line x1="430" y1="40" x2="430" y2="210"/><line x1="530" y1="40" x2="530" y2="210"/>
+    <line x1="30" y1="83" x2="630" y2="83"/><line x1="30" y1="167" x2="630" y2="167"/>
+  </g>
+  <!-- 高纬塌缩格子：纬度80附近，横条 -->
+  <g stroke="#a63a2a" stroke-width="1.6" fill="#f2ddd3" fill-opacity=".7">
+    <rect x="90" y="55" width="20" height="20"/><rect x="110" y="55" width="20" height="20"/>
+    <rect x="60" y="55" width="30" height="20" fill-opacity=".35"/>
+  </g>
+  <text x="118" y="47" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#7e2b1f" text-anchor="middle">纬度 80°：横缝</text>
+  <!-- 赤道处 2:1 格子 -->
+  <g stroke="#a63a2a" stroke-width="1.8" fill="#f2ddd3" fill-opacity=".85">
+    <rect x="270" y="108" width="60" height="30"/>
+  </g>
+  <text x="300" y="155" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#7e2b1f" text-anchor="middle">赤道：横 2:1</text>
+  <!-- 日界线：两侧两个点，编码全异 -->
+  <line x1="630" y1="40" x2="630" y2="210" stroke="#7e2b1f" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <text x="612" y="34" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#7e2b1f" text-anchor="end">日界线</text>
+  <circle cx="624" cy="125" r="4" fill="#a63a2a"/>
+  <circle cx="636" cy="125" r="4" fill="#a63a2a" fill-opacity=".55"/>
+  <text x="560" y="118" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#7e2b1f" text-anchor="end">xbpbpbp20</text>
+  <text x="562" y="140" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#98906f" text-anchor="end">80000008p · 相距 220 m</text>
+  <!-- 北京 -->
+  <circle cx="490" cy="92" r="4" fill="#2f2a1d"/>
+  <text x="490" y="82" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#2f2a1d" text-anchor="middle">北京 wx4g0b</text>
+  <g font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#98906f">
+    <text x="34" y="38">180°W</text><text x="616" y="38">180°E</text>
+    <text x="596" y="228">90°N / 90°S 之外不设格</text>
+  </g>
+</svg>
+</Figure>
+
+<h2><span class="sn">§ 3.6</span>课堂演示：手摇编码机</h2>
+
+<p>下面这台机器把表 3-1 变成可摇的。在左边的世界图上任点一点：机器当堂演示 30 次二分中每一次“问中点”的答案，bit 流逐位点亮，Base32 字符逐个落定；右边滑杆控制取几位——看格子怎样随前缀增长而层层套窄。</p>
+
+<div class="demo" id="gh-demo">
+  <div class="stage">
+    <svg viewBox="0 0 720 300" id="ghmap" style="max-width:640px;margin:0 auto;display:block;cursor:crosshair" role="img" aria-label="世界地图，点击任意位置计算 Geohash"></svg>
+    <div class="ctl">
+      <label>前缀长度 = <span class="val" id="gp-val">6</span> 字符</label>
+      <input type="range" id="gp" min="1" max="10" value="6" />
+    </div>
+    <svg viewBox="0 0 720 90" id="ghbits" style="max-width:640px;margin:0 auto;display:block" role="img" aria-label="位交错示意"></svg>
+  </div>
+  <div class="console" id="ghout"></div>
+  <div class="hint">点击地图任意处。上排 bit 为经度位（东半取 1），下排为纬度位（北半取 1），按 5 位一组拼成字符。</div>
+</div>
+
+<section class="recap">
+  <h2><span class="sn">∎</span>本讲小结</h2>
+  <p>Geohash 用位交错把平面折进一维：经度、纬度交替二分，bit 流按 5 位一组查 Base32 得字符串。前缀即包含、一维索引直接可用、层级即字符串长度——三件重礼全来自“逐位二分”这一结构。三道裂缝同样来自它：接缝处邻接撕裂（须查邻居表补 3×3 九宫格）、格子形状随长度奇偶振荡、高纬横向塌缩。便宜与裂缝是同一枚硬币的两面。</p>
+</section>
+
+<section class="exercises">
+  <ol>
+    <li>手工为坐标 <code class="inl">(0.1, 0.1)</code> 编出前两个字符，写出每一步的区间收窄。<span class="hint">（首字符答“经度在东半、纬度在北半、经度在东四分之一”……）</span></li>
+    <li>用邻居表算法说明：为什么 geohash 的相邻格子可以通过位运算求得，而不必重新编码？<span class="hint">（区间二分的位移关系——东邻格就是把最后一个经度 bit 翻转并进位。）</span></li>
+    <li>长度 8 的格子在纬度 45° 处，物理宽高各约多少？形状比是多少？<span class="hint">（bit 数：经 20、纬 20；度宽 0.00347°，乘 cos45°。）</span></li>
+  </ol>
+</section>
+</Book>
+
+<script>
+  const B32 = "0123456789bcdefghjkmnpqrstuvwxyz";
+  function geohashBits(lat: number, lon: number, total: number): { bits: number[]; latR: number[]; lonR: number[] } {
+    let latLo = -90, latHi = 90, lonLo = -180, lonHi = 180;
+    const bits: number[] = [], latR: number[] = [], lonR: number[] = [];
+    let even = true;
+    for (let i = 0; i < total; i++) {
+      if (even) {
+        const mid = (lonLo + lonHi) / 2;
+        const b = lon >= mid ? 1 : 0;
+        if (b) lonLo = mid; else lonHi = mid;
+        bits.push(b); lonR.push(lonLo, lonHi);
+      } else {
+        const mid = (latLo + latHi) / 2;
+        const b = lat >= mid ? 1 : 0;
+        if (b) latLo = mid; else latHi = mid;
+        bits.push(b); latR.push(latLo, latHi);
+      }
+      even = !even;
+    }
+    return { bits, latR, lonR };
+  }
+  function bitsToStr(bits: number[]): string {
+    let s = "";
+    for (let i = 0; i < bits.length; i += 5)
+      s += B32[parseInt(bits.slice(i, i + 5).join(""), 2)];
+    return s;
+  }
+  const map = document.getElementById('ghmap')!;
+  const bitsEl = document.getElementById('ghbits')!;
+  const out = document.getElementById('ghout')!;
+  const pEl = document.getElementById('gp') as HTMLInputElement;
+  const W = 720, H = 220, OY = 34;
+  let cur: { lat: number; lon: number } | null = null;
+
+  function lonX(lon: number) { return (lon + 180) / 360 * (W - 80) + 40; }
+  function latY(lat: number) { return OY + (90 - lat) / 180 * H; }
+
+  function drawMap() {
+    let g = `<rect x="40" y="${OY}" width="${W - 80}" height="${H}" fill="#fcf9f0" stroke="#b7ab8a" stroke-width="1.4"/>`;
+    for (let lon = -150; lon <= 150; lon += 30)
+      g += `<line x1="${lonX(lon)}" y1="${OY}" x2="${lonX(lon)}" y2="${OY + H}" stroke="#e5dcbf"/>`;
+    for (let lat = -60; lat <= 60; lat += 30)
+      g += `<line x1="40" y1="${latY(lat)}" x2="${W - 40}" y2="${latY(lat)}" stroke="#e5dcbf"/>`;
+    g += `<line x1="${lonX(0)}" y1="${OY}" x2="${lonX(0)}" y2="${OY + H}" stroke="#c9bd9c" stroke-dasharray="3 3"/>`;
+    g += `<text x="40" y="26" font-size="10" fill="#98906f" font-family="ui-monospace,Menlo,monospace">180°W</text>`;
+    g += `<text x="${W - 40}" y="26" font-size="10" fill="#98906f" font-family="ui-monospace,Menlo,monospace" text-anchor="end">180°E</text>`;
+    // 北京
+    g += `<circle cx="${lonX(116.4074)}" cy="${latY(39.9042)}" r="4" fill="#2f2a1d"/>`;
+    g += `<text x="${lonX(116.4074) + 8}" y="${latY(39.9042) - 6}" font-size="10.5" fill="#2f2a1d" font-family="ui-monospace,Menlo,monospace">北京</text>`;
+    map.innerHTML = g;
+  }
+
+  function render() {
+    drawMap();
+    if (!cur) { bitsEl.innerHTML = ""; out.innerHTML = "请在地图上点一个点。"; return; }
+    const prec = +pEl.value;
+    const total = prec * 5;
+    const { bits, latR, lonR } = geohashBits(cur.lat, cur.lon, total);
+    const s = bitsToStr(bits);
+    const latLo = latR.length ? latR[latR.length - 2] : -90, latHi = latR.length ? latR[latR.length - 1] : 90;
+    const lonLo = lonR.length ? lonR[lonR.length - 2] : -180, lonHi = lonR.length ? lonR[lonR.length - 1] : 180;
+    // 地图上画格子
+    let g = map.innerHTML;
+    const x0 = lonX(lonLo), x1 = lonX(lonHi), y0 = latY(latHi), y1 = latY(latLo);
+    g += `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="#a63a2a" fill-opacity=".18" stroke="#a63a2a" stroke-width="1.6"/>`;
+    g += `<circle cx="${lonX(cur.lon)}" cy="${latY(cur.lat)}" r="3.5" fill="#a63a2a"/>`;
+    map.innerHTML = g;
+    // bit 双行
+    const cellW = Math.min(26, (W - 80) / total);
+    let lo = "", ln = "";
+    let li = 0, ni = 0;
+    for (let i = 0; i < total; i++) {
+      const x = 40 + i * cellW;
+      const isLon = i % 2 === 0;
+      const on = bits[i] === 1;
+      const box = (bx: number, by: number) =>
+        `<rect x="${bx}" y="${by}" width="${cellW - 3}" height="24" fill="${on ? '#a63a2a' : '#f7f2e6'}" fill-opacity="${on ? .8 : 1}" stroke="#c9bd9c"/>` +
+        `<text x="${bx + (cellW - 3) / 2}" y="${by + 16}" font-size="11" fill="${on ? '#f7f2e6' : '#98906f'}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">${bits[i]}</text>`;
+      if (isLon) { lo += box(x, 10); li++; } else { ln += box(x, 40); ni++; }
+    }
+    bitsEl.innerHTML = `<text x="40" y="8" font-size="9" fill="#7e2b1f" font-family="ui-monospace,Menlo,monospace">经</text>${lo}<text x="40" y="78" font-size="9" fill="#7e2b1f" font-family="ui-monospace,Menlo,monospace">纬</text>${ln}`;
+    // 输出
+    const dLat = (latHi - latLo) * 111.32, dLon = (lonHi - lonLo) * 111.32 * Math.cos(cur.lat * Math.PI / 180);
+    out.innerHTML = `坐标 (lat, lon) = <b>(${cur.lat.toFixed(3)}, ${cur.lon.toFixed(3)})</b> · 取 ${prec} 字符<br/>` +
+      `geohash = <b style="color:#a63a2a;font-size:15px">${s}</b>　（bits：${bits.join('')}）<br/>` +
+      `格子：纬 [${latLo.toFixed(4)}, ${latHi.toFixed(4)}] × 经 [${lonLo.toFixed(4)}, ${lonHi.toFixed(4)}]<br/>` +
+      `物理尺寸 ≈ <b>${fmt2(dLon)} × ${fmt2(dLat)}</b>（东西 × 南北）`;
+  }
+  function fmt2(v: number) { return v >= 1 ? v.toFixed(2) : v * 1000 >= 1 ? (v * 1000).toFixed(1) + ' m' : (v * 100).toFixed(1) + ' cm'; }
+
+  map.addEventListener('click', (e) => {
+    const r = map.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width * W;
+    const py = (e.clientY - r.top) / r.height * 300;
+    const lon = (px - 40) / (W - 80) * 360 - 180;
+    const lat = 90 - (py - OY) / H * 180;
+    if (lon < -180 || lon > 180 || lat < -90 || lat > 90) return;
+    cur = { lat, lon };
+    render();
+  });
+  pEl.addEventListener('input', render);
+  render();
+</script>

@@ -1,0 +1,78 @@
+---
+const { title, crumb, slug } = Astro.props;
+import { lectures } from '../data/book';
+import '../styles/global.css';
+const B = (import.meta.env.BASE_URL as string).replace(/\/$/, '');
+const idx = lectures.findIndex(l => l.slug === slug);
+const prev = idx > 0 ? lectures[idx - 1] : null;
+const next = idx >= 0 && idx < lectures.length - 1 ? lectures[idx + 1] : null;
+---
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title} · 铺满地球</title>
+  <meta name="description" content="瓦片金字塔、Geohash 与 H3 六边形索引的第一性原理讲义：从连续球面到离散整数的三条路径。" />
+  <link rel="icon" href={`${B}/favicon.svg`} type="image/svg+xml" />
+</head>
+<body>
+  <header class="masthead">
+    <div class="bar">
+      <a class="brand" href={B}><span class="seal">讲义</span>铺满地球</a>
+      {crumb && <span class="crumb">/ {crumb}</span>}
+      <span class="jump">
+        {prev && <a href={`${B}/lectures/${prev.slug}/`}>← {prev.no}</a>}
+        <a href={B}>目录</a>
+        {next && <a href={`${B}/lectures/${next.slug}/`}>{next.no} →</a>}
+      </span>
+    </div>
+  </header>
+
+  <div class="bookcase" id="bookcase">
+    <nav class="syllabus" aria-label="全书目录">
+      <div class="toc-bar">
+        <h3>全书目录</h3>
+        <button class="toc-toggle" id="tocToggle" type="button" aria-expanded="true" title="收起目录">⟨</button>
+      </div>
+      {lectures.map(l => (
+        <a href={`${B}/lectures/${l.slug}/`} class={l.slug === slug ? 'here' : ''} data-no={l.no} title={`${l.no} · ${l.title}`}>
+          <span class="lec-no">{l.latin}</span><span class="le-t">{l.no} · {l.title}</span>
+        </a>
+      ))}
+      <div class="orn">❦ ❦ ❦</div>
+    </nav>
+    <main class="lecture">
+      <slot />
+      <div class="next-lec">
+        {prev ? <a href={`${B}/lectures/${prev.slug}/`}>上一讲 · {prev.title}</a> : <a href={B}>← 回到封面</a>}
+        {next && <a href={`${B}/lectures/${next.slug}/`}>下一讲 · {next.title} →</a>}
+      </div>
+    </main>
+  </div>
+
+  <footer class="footsheet">
+    <div class="inner">
+      <span>《铺满地球》——空间格网原理讲义</span>
+      <span>第一性原理 · 三种世界观</span>
+    </div>
+  </footer>
+</body>
+</html>
+
+<script>
+  const KEY = 'grid-lectures-toc-folded';
+  const bc = document.getElementById('bookcase')!;
+  const btn = document.getElementById('tocToggle') as HTMLButtonElement;
+  const setFolded = (f: boolean) => {
+    bc.classList.toggle('folded', f);
+    btn.textContent = f ? '⟩' : '⟨';
+    btn.title = f ? '展开目录' : '收起目录';
+    btn.setAttribute('aria-expanded', String(!f));
+    try { localStorage.setItem(KEY, f ? '1' : '0'); } catch { /* 隐私模式下静默 */ }
+  };
+  let saved: string | null = null;
+  try { saved = localStorage.getItem(KEY); } catch { /* 同上 */ }
+  if (saved === '1') setFolded(true);
+  btn.addEventListener('click', () => setFolded(!bc.classList.contains('folded')));
+</script>
