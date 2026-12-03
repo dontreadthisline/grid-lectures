@@ -2,6 +2,8 @@
 import Book from '../../layouts/Book.astro';
 import ChapHead from '../../components/ChapHead.astro';
 import Figure from '../../components/Figure.astro';
+import Code from '../../components/Code.astro';
+import Tex from '../../components/Tex.astro';
 ---
 <Book crumb="动手课" slug="07-lab" title="动手课">
 <ChapHead
@@ -17,21 +19,21 @@ import Figure from '../../components/Figure.astro';
 
 <p class="lead">试样不变：北京 (<code class="inl">39.9042, 116.4074</code>)。工具：Python，三个库——瓦片公式手写，Geohash 用 <code class="inl">pygeohash</code>，H3 用官方 <code class="inl">h3</code>。</p>
 
-<pre class="code">import math, pygeohash, h3
+<Code lang="python" code={`import math, pygeohash, h3
 
 LAT, LON = 39.9042, 116.4074
 
-<span class="cm"># 瓦片：第二讲的两行公式（z = 12）</span>
+# 瓦片：第二讲的两行公式（z = 12）
 n = 2**12
 x = int((LON + 180) / 360 * n)
 phi = math.radians(LAT)
 y = int((1 - math.log(math.tan(phi) + 1/math.cos(phi)) / math.pi) / 2 * n)
 
-<span class="cm"># Geohash：6 字符</span>
+# Geohash：6 字符
 g = pygeohash.encode(LAT, LON, precision=6)
 
-<span class="cm"># H3：分辨率 7</span>
-c = h3.latlng_to_cell(LAT, LON, 7)</pre>
+# H3：分辨率 7
+c = h3.latlng_to_cell(LAT, LON, 7)`} />
 
 <pre class="term">$ python3 lab.py
 瓦片 z12   : x = 3372, y = 1552            （全球 16,777,216 张中之一）
@@ -45,13 +47,13 @@ h3 位段    : mode=1  res=7  base=24  digits=6,5,2,2,0,5,0</pre>
 
 <p>第三讲说 Geohash 在接缝处“翻脸”，H3 号称“全球同秤”。空口无凭，把两个点按在日界线两侧——赤道上相距约 <strong>222 米</strong>，一东一西：</p>
 
-<pre class="code">a = (0.0,  179.999)   <span class="cm"># 东经，紧贴日界线</span>
-b = (0.0, -179.999)   <span class="cm"># 西经，一墙之隔</span>
+<Code lang="python" code={`a = (0.0,  179.999)   # 东经，紧贴日界线
+b = (0.0, -179.999)   # 西经，一墙之隔
 
 print(pygeohash.encode(*a, precision=9))
 print(pygeohash.encode(*b, precision=9))
 ca, cb = h3.latlng_to_cell(*a, 7), h3.latlng_to_cell(*b, 7)
-print(ca, cb, h3.grid_distance(ca, cb))</pre>
+print(ca, cb, h3.grid_distance(ca, cb))`} />
 
 <pre class="term">$ python3 antimeridian.py
 geohash(a) = xbpbpbp20
@@ -70,7 +72,7 @@ grid_distance = 0</pre>
 
 <p>第二讲开头的“笨问题”——附近一公里有哪些点——现在用两种格网真正跑一遍，数一数各自的账单。北京 res 7 的 H3 与 6 字符 Geohash 尺寸相近（数平方公里级），正好同台：</p>
 
-<pre class="code"><span class="cm"># H3：k 环（k = 1, 2, 3），并量出覆盖半径</span>
+<Code lang="python" code={`# H3：k 环（k = 1, 2, 3），并量出覆盖半径
 c7 = h3.latlng_to_cell(LAT, LON, 7)
 for k in (1, 2, 3):
     disk = h3.grid_disk(c7, k)
@@ -78,10 +80,10 @@ for k in (1, 2, 3):
               h3.cell_to_latlng(x), unit='km') for x in disk)
     print(k, len(disk), round(far, 2))
 
-<span class="cm"># Geohash：中心格及其 3×3 邻居（查邻居表）</span>
+# Geohash：中心格及其 3×3 邻居（查邻居表）
 g = pygeohash.encode(LAT, LON, precision=6)
 neighbors = [pygeohash.get_adjacent(g, d) for d in
-             ('top','bottom','left','right')]</pre>
+             ('top','bottom','left','right')`} />
 
 <pre class="term">$ python3 neighborhood.py
 k=1 :   7 格   覆盖半径 2.80 km     ← 3·1·2+1 = 7   ✓ 闭式解
@@ -149,28 +151,28 @@ geohash 3×3 = 9 格，覆盖 ≈ 3.66 × 1.83 km 的矩形</pre>
 </svg>
 </Figure>
 
-<p>账面三点：其一，Geohash 的“九宫格”因为 2:1 格子，实际是一个<strong>扁矩形</strong>——想盖住同样大的圆，得取 5×3 或 3×5 的格子阵，代码立刻不再优雅；其二，H3 的闭式解逐格核对无误（7、19、37，<code class="inl">3k(k+1)+1</code>）；其三，覆盖半径的均匀性肉眼可见——第五讲判例五的判决，数字作证完毕。</p>
+<p>账面三点：其一，Geohash 的“九宫格”因为 2:1 格子，实际是一个<strong>扁矩形</strong>——想盖住同样大的圆，得取 5×3 或 3×5 的格子阵，代码立刻不再优雅；其二，H3 的闭式解逐格核对无误（7、19、37，<Tex tex="3k(k+1)+1" />）；其三，覆盖半径的均匀性肉眼可见——第五讲判例五的判决，数字作证完毕。</p>
 
 <h2><span class="sn">§ 7.4</span>实验四：面积均匀性普查</h2>
 
 <p>最后一个实验给“均匀性”开全体大会。先把瓦片的账算对——这里有一处常见的教学含混，值得当堂澄清：</p>
 
 <div class="board">
-  <p class="fml">墨卡托的两本账：视觉膨胀 1/cos²φ 与地面覆盖 ×cos²φ，互为倒数</p>
-  <p>正着看：一块固定的地面（比如格陵兰），在图上被放大 <code class="inl">1/cos²φ</code> 倍——纬度 60° 放大 4 倍，这是“格陵兰看起来和非洲一样大”的原因。<br/>
-     反着看：图上固定的一块（比如一张 z12 瓦片），在地面只覆盖 <code class="inl">cos²φ</code> 倍——等角投影保形状不保面积，瓦片的地面足迹随纬度缩小。</p>
+  <p class="fml"><Tex tex="\text{视觉} \times \dfrac{1}{\cos^{2}\varphi} \qquad \text{地面} \times \cos^{2}\varphi \qquad \text{互为倒数}" display /></p>
+  <p>正着看：一块固定的地面（比如格陵兰），在图上被放大 <Tex tex="1/\cos^{2}\varphi" /> 倍——纬度 60° 放大 4 倍，这是“格陵兰看起来和非洲一样大”的原因。<br/>
+     反着看：图上固定的一块（比如一张 z12 瓦片），在地面只覆盖 <Tex tex="\cos^{2}\varphi" /> 倍——等角投影保形状不保面积，瓦片的地面足迹随纬度缩小。</p>
   <p class="why">把这两本账分开记，才不至于把“图上很大”误读成“地上很大”。统计关心的永远是第二本账。</p>
 </div>
 
-<pre class="code">z, n = 12, 2**12
-T = 360 / n                      <span class="cm"># 瓦片经度跨度（度）</span>
+<Code lang="python" code={`z, n = 12, 2**12
+T = 360 / n                      # 瓦片经度跨度（度）
 for lat in (0, 23.5, 39.9, 60, 80):
-    side = T * 111.32 * math.cos(math.radians(lat))   <span class="cm"># 等角 ⟹ 地面近方形</span>
+    side = T * 111.32 * math.cos(math.radians(lat))   # 等角 ⟹ 地面近方形
     print(lat, round(side, 2), round(side**2, 1))
 
-<span class="cm"># H3：各纬度抽样称重（res 7, 每 15° 一站）</span>
+# H3：各纬度抽样称重（res 7, 每 15° 一站）
 for la in range(-75, 76, 15):
-    print(la, h3.cell_area(h3.latlng_to_cell(la, 116.4, 7), unit='km^2'))</pre>
+    print(la, h3.cell_area(h3.latlng_to_cell(la, 116.4, 7), unit='km^2'))`} />
 
 <pre class="term">$ python3 census.py
 z12 瓦片地面边长/面积：    H3 res7 各纬度面积：

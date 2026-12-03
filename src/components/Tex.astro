@@ -1,0 +1,13 @@
+---
+// KaTeX 公式渲染：inline 与 display 两式
+import katex from 'katex';
+
+const { tex, display } = Astro.props;
+
+const html = katex.renderToString(tex as string, {
+  displayMode: !!display,
+  throwOnError: false,
+  strict: false,
+});
+---
+<Fragment set:html={html} />

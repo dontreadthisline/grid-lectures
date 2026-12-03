@@ -2,6 +2,8 @@
 import Book from '../../layouts/Book.astro';
 import ChapHead from '../../components/ChapHead.astro';
 import Figure from '../../components/Figure.astro';
+import Code from '../../components/Code.astro';
+import Tex from '../../components/Tex.astro';
 
 // 生成 Z 曲线 path（Morton 序）
 function zpath(order: number): string {
@@ -86,8 +88,8 @@ const z1 = zpath(1), z2 = zpath(2), z3 = zpath(3);
 <p>Geohash 把这套思想直接安在经纬度上，全程只有“二分 + 记账”两个动作。每一步问一个问题：“你在中点的东边还是西边？北边还是南边？”答“是”记 1，答“否”记 0；<strong>经度问一次、纬度问一次，交替进行，从经度开始</strong>：</p>
 
 <div class="board">
-  <p>区间二分，交替记账：<code class="inl">经₀ 纬₀ 经₁ 纬₁ 经₂ 纬₂ …</code></p>
-  <p>问“经度在中点以东吗”，把区间折半；问“纬度在中点以北吗”，折半。30 个问题问完，坐标被夹在一个约 <code class="inl">1.2 km × 0.6 km</code> 的格子里。</p>
+  <p>区间二分，交替记账：<Tex tex="\text{经}_0\, \text{纬}_0\, \text{经}_1\, \text{纬}_1\, \text{经}_2\, \text{纬}_2 \cdots" /></p>
+  <p>问“经度在中点以东吗”，把区间折半；问“纬度在中点以北吗”，折半。30 个问题问完，坐标被夹在一个约 <Tex tex="1.2\,\mathrm{km} \times 0.6\,\mathrm{km}" /> 的格子里。</p>
   <p class="why">注意与瓦片的对照：瓦片是先投影、后取整，一次完成；Geohash 是逐位逼近，永不取整——精度随位数增长，这就是它的“变长层级”。</p>
 </div>
 
@@ -157,8 +159,8 @@ const z1 = zpath(1), z2 = zpath(2), z3 = zpath(3);
 
 <p><strong>第二件：一维索引直接可用。</strong>既然“空间顺序 ≈ 字符串顺序”，B 树、LSM、Redis 的有序集合、SQL 的 <code class="inl">ORDER BY</code>，全都无缝接管：</p>
 
-<pre class="code"><span class="kw">SELECT</span> * <span class="kw">FROM</span> points <span class="kw">WHERE</span> geohash <span class="kw">LIKE</span> <span class="cm">'wx4g0%'</span>;   <span class="cm">-- 取 6 字符格子里的所有点</span>
-ZADD fleet <span class="kw">GEO</span> ...                                      <span class="cm">-- Redis 有序集合作空间桶</span></pre>
+<Code lang="sql" code={`SELECT * FROM points WHERE geohash LIKE 'wx4g0%';   -- 取 6 字符格子里的所有点
+ZADD fleet GEO ...                                      -- Redis 有序集合作空间桶`} />
 
 <p>去重、分桶、粗聚合、缓存键——凡是“把海量点归堆”的活，一个字符串字段全部包办。计数器雇主的账房，至此配齐了算盘。</p>
 

@@ -2,6 +2,7 @@
 import Book from '../../layouts/Book.astro';
 import ChapHead from '../../components/ChapHead.astro';
 import Figure from '../../components/Figure.astro';
+import Tex from '../../components/Tex.astro';
 ---
 <Book crumb="瓦片金字塔" slug="02-tiles" title="瓦片金字塔">
 <ChapHead
@@ -18,7 +19,7 @@ import Figure from '../../components/Figure.astro';
 <p class="lead">一块手机屏幕约 <code class="inl">390 × 844</code> 像素。要看清北京二环以内，每像素须代表约半米；若整张世界地图都按这个精度预先画好，这张图的边长是多少？</p>
 
 <div class="board">
-  <p class="fml">全球图幅宽度 ≈ 地球周长 ÷ 每像素地面尺度</p>
+  <p class="fml"><Tex tex="\text{全球图幅宽度} \approx \dfrac{\text{地球周长}}{\text{每像素地面尺度}}" display /></p>
   <p>赤道周长约 <code class="inl">40,075 km</code>，取每像素 0.5 m：整图宽约 <code class="inl">8000 万像素</code>；按 256 像素一张瓦片切开，单是赤道一圈就需要约 31 万张瓦片，而高度还要再乘一个数量级。即使只覆盖有人烟的区域，这张“博尔赫斯地图”也要数十亿张瓦片——<strong>全部预先画好，等于什么都没画好</strong>。</p>
   <p class="why">这道算术题就是一切金字塔结构的起源：细节总量 ∝ 观察面积 × 密度²。全局地细、局部地粗，是唯一付得起账的画法。</p>
 </div>
@@ -30,7 +31,7 @@ import Figure from '../../components/Figure.astro';
 <p>要在平面上切格子，先把球面摊平——投影。投影必有变形，问题只是<strong>保什么、弃什么</strong>。1569 年，墨卡托为航海者选的答案是<strong>等角</strong>：地图上任意方向的夹角与地面一致，罗盘方位线在图上是直线，水手画一条线就知道航向。等角的代价是面积：为保持局部形状相似，纬线被拉长 <code class="inl">1/cos φ</code> 倍，且经纬两个方向一起拉，于是面积放大：</p>
 
 <div class="board">
-  <p class="fml">视觉膨胀系数 = 1 / cos²φ</p>
+  <p class="fml"><Tex tex="\text{视觉膨胀系数} = \dfrac{1}{\cos^{2}\varphi}" display /></p>
   <p>纬度 30° 放大约 <code class="inl">1.33 倍</code>；纬度 60° 放大 <code class="inl">4.00 倍</code>；纬度 80° 放大 <code class="inl">33.2 倍</code>。趋近极点时发散为无穷——所以 Web 墨卡托在 <code class="inl">±85.0511°</code> 处毅然截断：这个特定角度，恰使投影后的世界是一个正方形，z0 只需一张瓦片。</p>
   <p class="why">经典的课堂案例：格陵兰实际面积 217 万 km²，非洲 3037 万 km²，相差约 14 倍；在墨卡托地图上，格陵兰的视觉面积与非洲同量级。这不是地图画错了，是等角的账单。</p>
 </div>
@@ -87,10 +88,10 @@ import Figure from '../../components/Figure.astro';
 <p>投影后的正方形世界（记住，<code class="inl">±85.0511°</code> 截断是特意的，为了让世界恰是正方形）交给一个极简的递归规则切分：</p>
 
 <div class="board">
-  <p class="fml">z 层：每格一分为四，子格编号 = (2x, 2y) 起的 2×2 方块</p>
+  <p class="fml"><Tex tex="\text{子格编号} = (2x,\,2y) \;\text{起的}\; 2\times 2 \;\text{方块}" display /></p>
   <p>第 <code class="inl">z</code> 层共 <code class="inl">4^z</code> 格，每格 <code class="inl">256 × 256</code> 像素。坐标公式只有两行：</p>
-  <p><code class="inl">x = floor((lon + 180) / 360 × 2^z)</code><br/>
-     <code class="inl">y = floor((1 − ln(tan φ + sec φ)/π) / 2 × 2^z)</code></p>
+  <p class="fml"><Tex tex="x = \left\lfloor \dfrac{\mathrm{lon} + 180^{\circ}}{360^{\circ}} \cdot 2^{z} \right\rfloor \qquad
+     y = \left\lfloor \dfrac{1 - \ln(\tan\varphi + \sec\varphi)/\pi}{2} \cdot 2^{z} \right\rfloor" display /></p>
   <p class="why">y 公式就是墨卡托公式本身：y 轴是 <code class="inl">ln(tan(π/4 + φ/2))</code> 的线性重排。投影、切分、编号，三件事在这里拧成一股——往后 Geohash 与 H3 都做不到这么整齐。</p>
 </div>
 

@@ -1,0 +1,27 @@
+---
+// Shiki 代码高亮：纸色讲义主题（与全站三色素统一）
+import { codeToHtml } from 'shiki';
+
+const { code, lang } = Astro.props;
+
+const paperLecture = {
+  name: 'paper-lecture',
+  type: 'light' as const,
+  colors: {
+    'editor.background': '#fbf8ef',
+    'editor.foreground': '#2f2a1d',
+  },
+  settings: [
+    { scope: ['comment', 'punctuation.definition.comment'], settings: { foreground: '#98906f', fontStyle: 'italic' } },
+    { scope: ['keyword', 'keyword.control', 'storage.type', 'keyword.operator.assignment.sql', 'storage.modifier'], settings: { foreground: '#a63a2a' } },
+    { scope: ['string', 'string.quoted.single', 'string.quoted.double', 'string.quoted.triple'], settings: { foreground: '#2f6b52' } },
+    { scope: ['constant.numeric', 'constant.language'], settings: { foreground: '#7c5712' } },
+    { scope: ['entity.name.function', 'support.function', 'entity.name.tag'], settings: { foreground: '#7c5712' } },
+    { scope: ['variable', 'variable.other', 'meta.function-call.arguments'], settings: { foreground: '#2f2a1d' } },
+    { scope: ['punctuation', 'meta.brace', 'keyword.operator'], settings: { foreground: '#6b6150' } },
+  ],
+};
+
+const html = await codeToHtml(code as string, { lang: lang as string, theme: paperLecture });
+---
+<Fragment set:html={html} />

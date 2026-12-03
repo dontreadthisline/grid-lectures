@@ -272,17 +272,24 @@ table.sheet .tag { font-size: 11px; font-family: var(--mono); letter-spacing: 1p
 .t-geo { color: var(--c-geo-deep); font-weight: 700; }
 .t-h3 { color: var(--c-h3-deep); font-weight: 700; }
 
-/* ============ 代码与终端 ============ */
-pre.code, pre.term {
+/* ============ 代码与终端（Shiki 高亮 + 终端手迹） ============ */
+pre.shiki, pre.term {
   font-family: var(--mono); font-size: 13px; line-height: 1.75;
   margin: 24px 0; padding: 16px 20px; overflow-x: auto;
-  background: #fbf8ef; border: 1px solid var(--line-strong); border-left: 3px solid var(--c-tile);
+  border: 1px solid var(--line-strong); border-left: 3px solid var(--c-tile);
   white-space: pre; tab-size: 4;
 }
+pre.shiki { background: #fbf8ef; }
+pre.shiki code { display: block; font-family: var(--mono); }
 pre.term { border-left-color: var(--c-h3); }
-pre.code .cm { color: var(--ink-faint); }
-pre.code .kw { color: var(--c-geo-deep); }
 code.inl { font-family: var(--mono); font-size: .85em; background: var(--paper-deep); padding: 1px 6px 0; border: 1px solid var(--line); }
+
+/* ============ KaTeX 公式 ============ */
+.katex { font-size: 1.06em; }
+.fml .katex-display { margin: 0; }
+.fml .katex-display > .katex { font-size: 1.18em; }
+.board .katex { color: var(--ink); }
+p .katex, li .katex, td .katex { line-height: 1.6; }
 
 /* ============ 交互演示 ============ */
 .demo {

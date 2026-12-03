@@ -2,6 +2,7 @@
 import Book from '../../layouts/Book.astro';
 import ChapHead from '../../components/ChapHead.astro';
 import Figure from '../../components/Figure.astro';
+import Code from '../../components/Code.astro';
 ---
 <Book crumb="问题的起源" slug="01-origin" title="问题的起源">
 <ChapHead
@@ -19,9 +20,9 @@ import Figure from '../../components/Figure.astro';
 
 <p>直觉的做法是范围查询：</p>
 
-<pre class="code"><span class="kw">SELECT</span> * <span class="kw">FROM</span> points
-<span class="kw">WHERE</span> lat <span class="kw">BETWEEN</span> 39.8953 <span class="kw">AND</span> 39.9131
-  <span class="kw">AND</span> lon <span class="kw">BETWEEN</span> 116.3917 <span class="kw">AND</span> 116.4231;</pre>
+<Code lang="sql" code={`SELECT * FROM points
+WHERE lat BETWEEN 39.8953 AND 39.9131
+  AND lon BETWEEN 116.3917 AND 116.4231;`} />
 
 <p>在 B 树的世界里，这个查询<strong>用不上任何索引的排序性</strong>。经度索引只能选一个连续区间，纬度条件只好作为过滤条件逐行检查——一千万行里挑几千行，代价是全纬度区间的扫描。地理坐标是<strong>二维的</strong>，而 B 树、哈希表、排序文件，全部是<strong>一维的</strong>。维度错配，才是这个“笨问题”真正的病灶。</p>
 

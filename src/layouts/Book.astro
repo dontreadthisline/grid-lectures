@@ -2,6 +2,7 @@
 const { title, crumb, slug } = Astro.props;
 import { lectures } from '../data/book';
 import '../styles/global.css';
+import 'katex/dist/katex.min.css';
 const B = (import.meta.env.BASE_URL as string).replace(/\/$/, '');
 const idx = lectures.findIndex(l => l.slug === slug);
 const prev = idx > 0 ? lectures[idx - 1] : null;
