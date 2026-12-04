@@ -278,6 +278,7 @@ table.sheet .tag { font-size: 11px; font-family: var(--mono); letter-spacing: 1p
 .t-h3 { color: var(--c-h3-deep); font-weight: 700; }
 
 /* ============ 代码与终端（Shiki 高亮 + 终端手迹） ============ */
+pre.shiki, pre.term, .board, .demo { max-width: 60rem; }
 pre.shiki, pre.term {
   font-family: var(--mono); font-size: 13px; line-height: 1.75;
   margin: 24px 0; padding: 16px 20px; overflow-x: auto;
