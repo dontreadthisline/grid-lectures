@@ -123,54 +123,58 @@ import Tex from '../../components/Tex.astro';
 
 <p>注意第三列的增长：每升一层，瓦片数翻四倍。z12 处一千六百万张，z18 处六百八十七亿张，z22 处一点七六万亿张。<strong>金字塔的意义在这里体现：任何一次浏览只取某一层的几十张瓦片，“全部瓦片”这个集合永远不需要一次性处理。</strong>CDN 缓存、按需渲染、断点续传，都建立在这个结构上。</p>
 
-<Figure no="2-2" caption="z = 4 的全球瓦片网格（16 × 16 = 256 张）。瓦片坐标采用屏幕坐标：原点 (0,0) 在左上角，x 向右增长，y 向下增长——与数学习惯（原点左下、y 向上）相反，因为图像的行序从顶部数起。y = 0 行对应 +85.05°N，y = 15 行对应 −85.05°S，顶底不是 ±90°（墨卡托截断，§ 2.2）。北京（116.41°E, 39.90°N）落在 (13, 6)。">
-<svg viewBox="0 0 680 470" role="img" aria-label="z4 全球瓦片网格，屏幕坐标：原点左上，x 向右，y 向下">
+<Figure no="2-2" caption="z = 4 的全球瓦片网格（16 × 16 = 256 张），底图为墨卡托投影下的简化世界轮廓。常见世界地图（等距圆柱）宽高比为 2:1；Web Mercator 在 ±85.05° 截断后，世界恰成正方形——大洲轮廓因此充满整个网格。瓦片坐标为屏幕坐标：原点 (0,0) 在左上角，x 向右、y 向下（图像行序自顶）。北京（116.41°E, 39.90°N）落在 (13, 6)。">
+<svg viewBox="0 0 560 470" role="img" aria-label="z4 全球瓦片网格与简化世界轮廓，屏幕坐标，y 轴左标纬度右标刻度" style="max-width:640px;margin:0 auto;">
   <!-- 顶部说明 -->
-  <text x="256" y="14" font-size="12" fill="#7c5712" font-family="'Kaiti SC','STKaiti',KaiTi,serif" text-anchor="middle">z = 4 · 全球 16 × 16 = 256 张</text>
-  <!-- x 轴：网格上缘，向右 -->
+  <text x="256" y="12" font-size="12" fill="#7c5712" font-family="'Kaiti SC','STKaiti',KaiTi,serif" text-anchor="middle">z = 4 · 全球 16 × 16 = 256 张</text>
+  <!-- x 轴：经度行 + 刻度行 + 箭头 -->
+  <g font-size="9.5" fill="#98906f" font-family="ui-monospace,Menlo,monospace" text-anchor="middle">
+    <text x="64" y="24">−180°</text><text x="160" y="24">−90°</text><text x="256" y="24">0°</text><text x="352" y="24">+90°</text><text x="448" y="24">+180°</text>
+  </g>
+  <line x1="64" y1="32" x2="452" y2="32" stroke="#6b6150" stroke-width="1.4"/>
+  <polygon points="460,32 452,28.5 452,35.5" fill="#6b6150"/>
+  <text x="466" y="36" font-size="12" fill="#6b6150" font-family="ui-monospace,Menlo,monospace">x</text>
   <g font-size="10" fill="#6b6150" font-family="ui-monospace,Menlo,monospace" text-anchor="middle">
-    <text x="64" y="34">0</text><text x="160" y="34">4</text><text x="256" y="34">8</text><text x="352" y="34">12</text><text x="424" y="34">15</text>
-    <text x="64" y="22" fill="#98906f" font-size="9.5">−180°</text>
-    <text x="256" y="22" fill="#98906f" font-size="9.5">0°</text>
-    <text x="424" y="22" fill="#98906f" font-size="9.5">+180°</text>
+    <text x="64" y="44">0</text><text x="160" y="44">4</text><text x="256" y="44">8</text><text x="352" y="44">12</text><text x="424" y="44">15</text>
   </g>
-  <line x1="64" y1="28" x2="452" y2="28" stroke="#6b6150" stroke-width="1.4"/>
-  <polygon points="460,28 452,24.5 452,31.5" fill="#6b6150"/>
-  <text x="466" y="32" font-size="12" fill="#6b6150" font-family="ui-monospace,Menlo,monospace">x</text>
-  <!-- y 轴：网格左缘，向下 -->
-  <line x1="54" y1="42" x2="54" y2="420" stroke="#6b6150" stroke-width="1.4"/>
-  <polygon points="54,428 50.5,420 57.5,420" fill="#6b6150"/>
-  <text x="46" y="438" font-size="12" fill="#6b6150" font-family="ui-monospace,Menlo,monospace">y</text>
-  <g font-size="10" fill="#6b6150" font-family="ui-monospace,Menlo,monospace" text-anchor="end">
-    <text x="48" y="56">0</text><text x="48" y="152">4</text><text x="48" y="248">8</text><text x="48" y="344">12</text><text x="48" y="420">15</text>
+  <!-- 世界轮廓（墨卡托投影，简化） -->
+  <g fill="#f0e3c4" fill-opacity=".55" stroke="#a2721b" stroke-width=".9" stroke-opacity=".8">
+      <path d="M 76.8,139.4 L 85.3,124.7 L 106.7,127.9 L 122.7,121.4 L 154.7,117.8 L 170.7,117.8 L 181.3,149.1 L 200.5,177.1 L 186.7,181.6 L 176.0,194.1 L 169.6,206.4 L 160.0,201.7 L 152.5,205.3 L 144.0,209.9 L 152.5,216.7 L 166.4,223.3 L 172.8,225.4 L 167.5,217.8 L 154.7,216.7 L 138.7,207.6 L 131.2,196.7 L 123.7,187.4 L 122.7,173.9 L 112.0,157.7 L 90.7,157.7 L 80.0,153.5 Z"/>
+      <path d="M 208.0,153.5 L 229.3,127.9 L 234.7,85.1 L 224.0,63.2 L 197.3,71.4 L 192.0,110.1 L 199.5,139.4 Z"/>
+      <path d="M 169.6,225.4 L 176.0,222.2 L 192.0,227.6 L 202.7,234.0 L 218.7,240.4 L 215.5,250.2 L 204.8,261.6 L 194.1,273.9 L 189.9,280.6 L 186.7,290.9 L 183.5,299.2 L 179.2,302.7 L 176.0,287.9 L 180.3,267.6 L 181.3,253.5 L 174.9,244.7 L 169.6,238.3 Z"/>
+      <path d="M 237.9,217.8 L 245.3,197.9 L 250.7,192.8 L 266.7,191.5 L 277.3,197.9 L 290.1,199.2 L 293.3,206.4 L 296.5,217.8 L 301.9,222.2 L 310.4,221.1 L 307.2,228.7 L 298.7,237.2 L 294.4,244.7 L 291.2,255.8 L 285.9,271.3 L 277.3,273.9 L 272.0,261.6 L 268.8,244.7 L 264.5,229.7 L 247.5,228.7 L 242.1,224.4 Z"/>
+      <path d="M 245.3,192.8 L 246.4,183.1 L 253.9,175.5 L 261.3,167.1 L 266.7,163.5 L 277.3,163.5 L 282.7,153.5 L 279.5,141.9 L 285.9,127.9 L 298.7,133.9 L 314.7,133.9 L 330.7,121.4 L 352.0,114.1 L 373.3,105.8 L 394.7,121.4 L 416.0,127.9 L 437.3,133.9 L 445.9,139.4 L 437.3,153.5 L 426.7,153.5 L 421.3,167.1 L 405.3,180.1 L 394.7,184.5 L 390.4,194.1 L 386.1,200.4 L 384.0,209.9 L 373.3,214.5 L 368.0,223.3 L 362.7,228.7 L 360.5,225.4 L 357.3,217.8 L 352.0,212.2 L 341.3,217.8 L 338.1,225.4 L 332.8,212.2 L 328.5,207.6 L 322.1,206.4 L 317.9,206.4 L 309.3,202.9 L 304.0,200.4 L 293.3,200.4 L 293.3,192.8 L 282.7,190.1 L 272.0,190.1 L 261.3,192.8 Z"/>
+      <path d="M 302.9,261.6 L 307.2,248.0 L 309.3,251.3 L 305.1,261.6 Z"/>
+      <path d="M 357.3,228.7 L 368.0,237.2 L 378.7,242.6 L 384.0,243.6 L 368.0,241.5 L 362.7,234.0 L 357.3,230.8 Z"/>
+      <path d="M 395.7,235.1 L 406.4,237.2 L 416.0,242.6 L 405.3,242.6 L 398.9,238.3 Z"/>
+      <path d="M 394.7,197.9 L 400.0,195.4 L 405.3,191.5 L 407.5,184.5 L 405.3,180.1 L 401.1,187.4 L 396.8,195.4 Z"/>
+      <path d="M 377.6,258.1 L 386.1,253.5 L 394.7,246.9 L 401.1,246.9 L 407.5,245.8 L 411.7,250.2 L 416.0,261.6 L 419.2,267.6 L 412.8,277.9 L 405.3,277.9 L 396.8,270.1 L 386.1,272.6 L 378.7,270.1 L 376.5,262.7 Z"/>
+      <path d="M 434.1,287.9 L 440.5,282.0 L 445.9,276.5 L 441.6,280.6 L 435.2,289.4 Z"/>
+      <path d="M 64.0,340.1 L 448.0,340.1 L 448.0,426.0 L 64.0,426.0 Z" fill-opacity=".35"/>
   </g>
-  <!-- 网格 16x16，每格 24px，起点 (64,42) -->
-  <g stroke="#d9cfb2" stroke-width="1">
-    <rect x="64" y="42" width="384" height="384" fill="#fcf9f0" stroke="#a2721b" stroke-width="1.6"/>
-    <path d="M 88 42 V 426 M 112 42 V 426 M 136 42 V 426 M 160 42 V 426 M 184 42 V 426 M 208 42 V 426 M 232 42 V 426 M 256 42 V 426 M 280 42 V 426 M 304 42 V 426 M 328 42 V 426 M 352 42 V 426 M 376 42 V 426 M 400 42 V 426 M 424 42 V 426" stroke-opacity=".8"/>
-    <path d="M 64 66 H 448 M 64 90 H 448 M 64 114 H 448 M 64 138 H 448 M 64 162 H 448 M 64 186 H 448 M 64 210 H 448 M 64 234 H 448 M 64 258 H 448 M 64 282 H 448 M 64 306 H 448 M 64 330 H 448 M 64 354 H 448 M 64 378 H 448 M 64 402 H 448" stroke-opacity=".8"/>
+  <!-- 网格 16x16，每格 24px，起点 (64,48) -->
+  <g stroke="#a2721b" stroke-width="1" fill="none" stroke-opacity=".55">
+    <rect x="64" y="48" width="384" height="384" stroke-width="1.6" stroke-opacity="1"/>
+    <path d="M 88 48 V 432 M 112 48 V 432 M 136 48 V 432 M 160 48 V 432 M 184 48 V 432 M 208 48 V 432 M 232 48 V 432 M 256 48 V 432 M 280 48 V 432 M 304 48 V 432 M 328 48 V 432 M 352 48 V 432 M 376 48 V 432 M 400 48 V 432 M 424 48 V 432" stroke-opacity=".4"/>
+    <path d="M 64 72 H 448 M 64 96 H 448 M 64 120 H 448 M 64 144 H 448 M 64 168 H 448 M 64 192 H 448 M 64 216 H 448 M 64 240 H 448 M 64 264 H 448 M 64 288 H 448 M 64 312 H 448 M 64 336 H 448 M 64 360 H 448 M 64 384 H 448 M 64 408 H 448" stroke-opacity=".4"/>
   </g>
-  <!-- 原点标记 (0,0) -->
-  <circle cx="64" cy="42" r="3.5" fill="#2f2a1d"/>
-  <!-- 北京瓦片 (13,6) -->
-  <rect x="376" y="186" width="24" height="24" fill="#a2721b" fill-opacity=".38" stroke="#a2721b" stroke-width="2"/>
-  <circle cx="388" cy="194" r="2.5" fill="#2f2a1d"/>
-  <text x="388" y="222" font-size="10.5" fill="#7c5712" font-family="ui-monospace,Menlo,monospace" text-anchor="middle">(13, 6)</text>
-  <!-- 右侧读法说明 -->
-  <g font-family="ui-monospace,Menlo,monospace" fill="#6b6150">
-    <text x="490" y="66" font-size="13" fill="#2f2a1d" font-family="'Kaiti SC','STKaiti',KaiTi,serif">坐标读法</text>
-    <circle cx="496" cy="92" r="3" fill="#2f2a1d"/>
-    <text x="508" y="96" font-size="11">原点 (0,0) 在左上角</text>
-    <text x="490" y="124" font-size="11">x 向右、y 向下</text>
-    <text x="490" y="142" font-size="11" fill="#98906f">（屏幕坐标，行序自顶）</text>
-    <text x="490" y="176" font-size="11">y = 0 行 ↔ +85.05°N</text>
-    <text x="490" y="194" font-size="11">y = 15 行 ↔ −85.05°S</text>
-    <text x="490" y="212" font-size="10.5" fill="#98906f">顶底非 ±90°：墨卡托截断</text>
-    <line x1="490" y1="230" x2="560" y2="230" stroke="#d9cfb2"/>
-    <text x="490" y="256" font-size="11">北京 116.41°E 39.90°N</text>
-    <text x="490" y="274" font-size="11">→ 瓦片 (13, 6)</text>
-    <text x="490" y="298" font-size="10.5" fill="#98906f">每格 256 × 256 像素</text>
+  <!-- 原点 (0,0) -->
+  <circle cx="64" cy="48" r="3.5" fill="#2f2a1d"/>
+  <!-- y 轴左侧：纬度 -->
+  <g font-size="9.5" fill="#98906f" font-family="ui-monospace,Menlo,monospace" text-anchor="end">
+    <text x="56" y="64">+85.05°</text><text x="56" y="160">+66.5°</text><text x="56" y="256">0°</text><text x="56" y="352">−66.5°</text><text x="56" y="436">−85.05°</text>
   </g>
+  <line x1="58" y1="48" x2="58" y2="430" stroke="#98906f" stroke-width="1"/>
+  <polygon points="58,438 54.5,430 61.5,430" fill="#98906f"/>
+  <text x="50" y="448" font-size="12" fill="#6b6150" font-family="ui-monospace,Menlo,monospace">y</text>
+  <!-- y 轴右侧：刻度 -->
+  <g font-size="10" fill="#6b6150" font-family="ui-monospace,Menlo,monospace">
+    <text x="456" y="64">0</text><text x="456" y="160">4</text><text x="456" y="256">8</text><text x="456" y="352">12</text><text x="456" y="420">15</text>
+  </g>
+  <!-- 北京瓦片 (13, 6) -->
+  <rect x="376" y="192" width="24" height="24" fill="#a63a2a" fill-opacity=".3" stroke="#a63a2a" stroke-width="2"/>
+  <circle cx="388" cy="202" r="2.5" fill="#2f2a1d"/>
+  <text x="388" y="228" font-size="10.5" fill="#7e2b1f" font-family="ui-monospace,Menlo,monospace" text-anchor="middle">(13, 6)</text>
 </svg>
 </Figure>
 
