@@ -113,41 +113,51 @@ import Tex from '../../components/Tex.astro';
   </tbody>
 </table>
 
+<p>反过来，从瓦片编号也能算出地理范围——瓦片 x 占据经度方向的第 x 份：</p>
+
+<div class="board">
+  <p class="fml"><Tex tex="\\lambda_{\\text{west}} = 360^{\\circ} \\cdot \\dfrac{x}{2^{z}} - 180^{\\circ} \\qquad \\lambda_{\\text{east}} = 360^{\\circ} \\cdot \\dfrac{x+1}{2^{z}} - 180^{\\circ}" display /></p>
+  <p>北京所在 z12 瓦片 x = 3372：经度范围 [116.367, 116.455]。y 方向同理，但纬度要先反解墨卡托变换（<Tex tex="\\varphi = \\arctan(\\sinh(\\pi(1 - 2y/2^{z})))" />）——y = 1552 的纬度范围是 [39.842, 39.910]，北京 39.9042 在其中。</p>
+  <p class="why">编号与地理范围可以互相推算，瓦片坐标因此是一种完备的编码。但这两个区间只是量化边界——需要精确位置时仍要回到原始坐标（第一讲 § 1.3）。</p>
+</div>
+
 <p>注意第三列的增长：每升一层，瓦片数翻四倍。z12 处一千六百万张，z18 处六百八十七亿张，z22 处一点七六万亿张。<strong>金字塔的意义在这里体现：任何一次浏览只取某一层的几十张瓦片，“全部瓦片”这个集合永远不需要一次性处理。</strong>CDN 缓存、按需渲染、断点续传，都建立在这个结构上。</p>
 
-<Figure no="2-2" caption="四叉树与瓦片编号。左：z0 一格；中：z1 四格，编号 0-3；右：z2 十六格。子格编号可由父格算术推出：父 (x, y) 的四个孩子是 (2x, 2y)、(2x+1, 2y)、(2x, 2y+1)、(2x+1, 2y+1)。">
-<svg viewBox="0 0 660 190" role="img" aria-label="四叉树递归编号">
-  <g font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#7c5712">
-    <!-- z0 -->
-    <rect x="30" y="30" width="120" height="120" fill="#f0e3c4" stroke="#a2721b" stroke-width="2"/>
-    <text x="90" y="92" text-anchor="middle" font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="13">z0 · 世界一张</text>
-    <text x="90" y="110" text-anchor="middle">0 / 0</text>
-    <text x="90" y="170" text-anchor="middle" font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="12" fill="#98906f">1 张</text>
-    <!-- z1 -->
-    <rect x="240" y="30" width="120" height="120" fill="#fcf9f0" stroke="#a2721b" stroke-width="1.6"/>
-    <line x1="300" y1="30" x2="300" y2="150" stroke="#a2721b" stroke-width="1.2"/>
-    <line x1="240" y1="90" x2="360" y2="90" stroke="#a2721b" stroke-width="1.2"/>
-    <g fill="#7c5712">
-      <rect x="240" y="30" width="60" height="60" fill="#f0e3c4"/>
-      <text x="270" y="64" text-anchor="middle">0/0</text>
-      <text x="330" y="64" text-anchor="middle">1/0</text>
-      <text x="270" y="124" text-anchor="middle">0/1</text>
-      <text x="330" y="124" text-anchor="middle">1/1</text>
+<Figure no="2-2" caption="z = 4 的全球瓦片网格（16 × 16 = 256 张）。x 轴向右增长，从 −180° 到 +180°，每格 22.5° 经度；y 轴向下增长，从 +85.05°（顶部）到 −85.05°（底部），每格对应墨卡托变换后的等宽纬度带——注意顶底不是 ±90°（§ 2.2 的截断）。北京（116.41°E, 39.90°N）落在 (x=13, y=6) 这张瓦片里。">
+<svg viewBox="0 0 660 600" role="img" aria-label="z4 全球瓦片网格，标注 x y 轴方向与经纬度范围">
+  <!-- 网格 16x16，每格 32px，起点 (66,20) -->
+  <g stroke="#d9cfb2" stroke-width="1">
+    <rect x="66" y="20" width="512" height="512" fill="#fcf9f0" stroke="#a2721b" stroke-width="1.6"/>
+    <g stroke-opacity=".8">
+      <path d="M 98 20 V 532 M 130 20 V 532 M 162 20 V 532 M 194 20 V 532 M 226 20 V 532 M 258 20 V 532 M 290 20 V 532 M 322 20 V 532 M 354 20 V 532 M 386 20 V 532 M 418 20 V 532 M 450 20 V 532 M 482 20 V 532 M 514 20 V 532 M 546 20 V 532 M 578 20 V 532"/>
+      <path d="M 66 52 H 578 M 66 84 H 578 M 66 116 H 578 M 66 148 H 578 M 66 180 H 578 M 66 212 H 578 M 66 244 H 578 M 66 276 H 578 M 66 308 H 578 M 66 340 H 578 M 66 372 H 578 M 66 404 H 578 M 66 436 H 578 M 66 468 H 578 M 66 500 H 578"/>
     </g>
-    <text x="300" y="170" text-anchor="middle" font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="12" fill="#98906f">4 张</text>
-    <!-- z2 -->
-    <rect x="450" y="30" width="120" height="120" fill="#fcf9f0" stroke="#a2721b" stroke-width="1.6"/>
-    <g stroke="#a2721b" stroke-width="1" stroke-opacity=".7">
-      <line x1="480" y1="30" x2="480" y2="150"/><line x1="510" y1="30" x2="510" y2="150"/><line x1="540" y1="30" x2="540" y2="150"/><line x1="570" y1="30" x2="570" y2="150"/>
-      <line x1="450" y1="60" x2="570" y2="60"/><line x1="450" y1="90" x2="570" y2="90"/><line x1="450" y1="120" x2="570" y2="120"/>
-    </g>
-    <rect x="480" y="30" width="30" height="30" fill="#a2721b" fill-opacity=".45"/>
-    <text x="510" y="170" text-anchor="middle" font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="12" fill="#98906f">16 张</text>
   </g>
-  <g font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#98906f">
-    <text x="195" y="95" text-anchor="middle">—→ 分四</text>
-    <text x="405" y="95" text-anchor="middle">—→ 分四</text>
+  <!-- 北京瓦片 (13, 6) -->
+  <rect x="482" y="212" width="32" height="32" fill="#a2721b" fill-opacity=".38" stroke="#a2721b" stroke-width="2"/>
+  <circle cx="498" cy="222" r="3" fill="#2f2a1d"/>
+  <line x1="498" y1="222" x2="498" y2="210" stroke="#2f2a1d" stroke-width="1.2"/>
+  <text x="500" y="204" font-size="11" fill="#2f2a1d" font-family="ui-monospace,Menlo,monospace">北京 116.41°E 39.90°N</text>
+  <text x="498" y="258" font-size="11.5" fill="#7c5712" font-family="ui-monospace,Menlo,monospace" text-anchor="middle">(13, 6)</text>
+  <!-- x 轴（底部，向右） -->
+  <line x1="66" y1="560" x2="610" y2="560" stroke="#6b6150" stroke-width="1.6"/>
+  <polygon points="610,560 602,556.5 602,563.5" fill="#6b6150"/>
+  <text x="616" y="564" font-size="13" fill="#6b6150" font-family="ui-monospace,Menlo,monospace">x</text>
+  <g font-size="10.5" fill="#6b6150" font-family="ui-monospace,Menlo,monospace" text-anchor="middle">
+    <text x="66" y="578">0</text><text x="194" y="578">4</text><text x="322" y="578">8</text><text x="450" y="578">12</text><text x="578" y="578">15</text>
+    <text x="66" y="594" fill="#98906f">−180°</text><text x="322" y="594" fill="#98906f">0°</text><text x="578" y="594" fill="#98906f">+180°</text>
   </g>
+  <!-- y 轴（左侧，向下） -->
+  <line x1="34" y1="20" x2="34" y2="560" stroke="#6b6150" stroke-width="1.6"/>
+  <polygon points="34,560 30.5,552 37.5,552" fill="#6b6150"/>
+  <text x="22" y="568" font-size="13" fill="#6b6150" font-family="ui-monospace,Menlo,monospace">y</text>
+  <g font-size="10.5" fill="#6b6150" font-family="ui-monospace,Menlo,monospace" text-anchor="end">
+    <text x="26" y="24">0</text><text x="26" y="152">4</text><text x="26" y="280">8</text><text x="26" y="408">12</text><text x="26" y="532">15</text>
+    <text x="60" y="12" font-size="10" fill="#98906f">+85.05°（北）</text>
+    <text x="60" y="548" font-size="10" fill="#98906f">−85.05°（南）</text>
+  </g>
+  <!-- 顶部说明 -->
+  <text x="322" y="12" font-size="12" fill="#7c5712" font-family="'Kaiti SC','STKaiti',KaiTi,serif" text-anchor="middle">z = 4 · 全球 16 × 16 = 256 张 · 每格 256 × 256 像素</text>
 </svg>
 </Figure>
 
@@ -157,18 +167,18 @@ import Tex from '../../components/Tex.astro';
 
 <h2><span class="sn">§ 2.4</span>交互演示：瓦片坐标计算</h2>
 
-<p>下面的演示以北京为例。拖动层级滑杆，可以看到三个整数如何随层级变化、全球瓦片总数如何翻四倍、一个像素对应地面多少米。</p>
+<p>下面的演示以北京为例，观察层级 z 变化时的三件事：<strong>① 北京的瓦片编号</strong>（z 越高，编号越大、格子越细）；<strong>② 全球瓦片总数</strong>（每升一层翻四倍）；<strong>③ 地面分辨率</strong>（一个像素对应的地面距离每升一层减半）。滑杆从 z = 3 起步——更低的层级北京贴近网格边缘，邻格会越界（瓦片编号的合法范围是 <code class="inl">0 ≤ x, y < 2^z</code>，不存在负数瓦片）。</p>
 
 <div class="demo" id="tile-demo">
   <div class="stage">
     <div class="ctl">
       <label>层级 z = <span class="val" id="tz-val">12</span></label>
-      <input type="range" id="tz" min="0" max="18" value="12" />
+      <input type="range" id="tz" min="3" max="18" value="12" />
     </div>
     <svg viewBox="0 0 640 250" id="tgrid" style="max-width:560px;margin:0 auto;display:block" role="img" aria-label="北京周围 3×3 瓦片网格"></svg>
   </div>
   <div class="console" id="tout"></div>
-  <div class="hint">拖动滑杆。中间高亮的是北京所在瓦片，十字标记为北京位置。</div>
+  <div class="hint">拖动滑杆。高亮格为北京所在瓦片（十字标记）；列号 x 向右增长，行号 y 向下增长（对应图 2-2 的轴向）。</div>
 </div>
 
 <h2><span class="sn">§ 2.5</span>瓦片是什么，不是什么</h2>
@@ -227,7 +237,15 @@ import Tex from '../../components/Tex.astro';
       if (hot) cells += `<circle cx="${px + S / 2}" cy="${py + S / 2}" r="4.5" fill="#a63a2a"/><line x1="${px + S / 2 - 9}" y1="${py + S / 2}" x2="${px + S / 2 + 9}" y2="${py + S / 2}" stroke="#a63a2a" stroke-width="1.4"/><line x1="${px + S / 2}" y1="${py + S / 2 - 9}" x2="${px + S / 2}" y2="${py + S / 2 + 9}" stroke="#a63a2a" stroke-width="1.4"/>`;
     }
     grid.innerHTML = `<g>${cells}</g>
-      <text x="30" y="30" font-size="12" font-family="ui-monospace,Menlo,monospace" fill="#6b6150">z = ${z} · 北京十字准星</text>`;
+      <text x="30" y="30" font-size="12" font-family="ui-monospace,Menlo,monospace" fill="#6b6150">z = ${z} · 北京十字准星</text>
+      <g stroke="#98906f" stroke-width="1.4" fill="#98906f">
+        <line x1="${OX}" y1="${OY + 3 * S + 12}" x2="${OX + 3 * S + 14}" y2="${OY + 3 * S + 12}"/>
+        <polygon points="${OX + 3 * S + 22},${OY + 3 * S + 12} ${OX + 3 * S + 14},${OY + 3 * S + 8.5} ${OX + 3 * S + 14},${OY + 3 * S + 15.5}"/>
+        <text x="${OX + 3 * S + 28}" y="${OY + 3 * S + 16}" font-size="11" stroke="none" fill="#98906f" font-family="ui-monospace,Menlo,monospace">x 增长</text>
+        <line x1="${OX + 3 * S + 12}" y1="${OY}" x2="${OX + 3 * S + 12}" y2="${OY + 3 * S + 14}"/>
+        <polygon points="${OX + 3 * S + 12},${OY + 3 * S + 22} ${OX + 3 * S + 8.5},${OY + 3 * S + 14} ${OX + 3 * S + 15.5},${OY + 3 * S + 14}"/>
+        <text x="${OX + 3 * S + 20}" y="${OY + 3 * S + 26}" font-size="11" stroke="none" fill="#98906f" font-family="ui-monospace,Menlo,monospace">y 增长</text>
+      </g>`;
     const mPerPx = 40075016.686 / (256 * Math.pow(2, z)) * Math.cos(LAT * Math.PI / 180);
     out.innerHTML = `瓦片（三整数）：<b>z${z} / ${x} / ${y}</b><br/>` +
       `全球瓦片总数 4^z = <b>${fmt(Math.pow(4, z))}</b> 张 · 北京处地面分辨率 ≈ <b>${mPerPx < 1 ? (mPerPx * 100).toFixed(1) + ' cm' : mPerPx.toFixed(1) + ' m'}</b>/px`;
