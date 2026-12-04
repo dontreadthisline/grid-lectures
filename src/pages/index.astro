@@ -11,7 +11,7 @@ const pro = lectures.find(l => l.slug === 'prologue')!;
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>铺满地球 · 瓦片、Geohash 与 H3 的格网原理讲义</title>
-  <meta name="description" content="从连续的球面到离散的整数：瓦片金字塔、Geohash 与 H3 六边形索引的第一性原理讲义。为眼睛、为索引、为统计——三种世界观。" />
+  <meta name="description" content="从连续的球面到离散的整数：瓦片金字塔、Geohash 与 H3 六边形索引的第一性原理讲义。渲染、查询、聚合——三类需求，三种格网。" />
   <link rel="icon" href={`${B}/favicon.svg`} type="image/svg+xml" />
 </head>
 <body>
@@ -70,8 +70,8 @@ const pro = lectures.find(l => l.slug === 'prologue')!;
 
       <p class="thesis">
         球面是连续的，计算是离散的。<br/>
-        一切空间格网，都是这场冲突的和解方案——<br/>
-        而和解的方式，不止一种。
+        空间格网就是为解决这个矛盾而生的——<br/>
+        而解法不止一种。
       </p>
     </section>
 
@@ -95,8 +95,8 @@ const pro = lectures.find(l => l.slug === 'prologue')!;
           </g>
         </svg>
         <h3>瓦片金字塔</h3>
-        <span class="role">RENDER · 为眼睛而切</span>
-        <p>四叉树 + 墨卡托投影。三个整数 z/x/y 定位一张 256 像素的图，层级即分辨率。它回答的问题是：<em>这一屏该画什么</em>。</p>
+        <span class="role">RENDER · 为渲染而生</span>
+        <p>四叉树 + 墨卡托投影。三个整数 z/x/y 定位一张 256 像素的图，层级即分辨率。它回答的问题是：<em>这一屏显示什么</em>。</p>
       </div>
       <div class="panel p-geo">
         <svg viewBox="0 0 220 120" role="img" aria-label="Geohash 的 Z 曲线">
@@ -147,8 +147,8 @@ const pro = lectures.find(l => l.slug === 'prologue')!;
 
     <section class="howto">
       <h2>读法</h2>
-      <p>这本讲义假设你写过数据库应用、调过地图接口，但没有系统想过“格子”本身。每一讲都从第一性原理出发推导，不背结论；所有关键数字都在<span style="font-family:var(--kai)">动手课</span>里用代码核过一遍，可以复算。</p>
-      <p>三色贯穿全书：赭金属于<span class="t-tile">瓦片</span>，朱砂属于<span class="t-geo">Geohash</span>，铜绿属于<span class="t-h3">H3</span>。记住颜色，图便不会看错。</p>
+      <p>这本讲义假设你写过数据库应用、用过地图接口，但没有系统思考过“格子”本身。每一讲都从第一性原理出发推导，不依赖死记结论；所有关键数字都在<span style="font-family:var(--kai)">动手课</span>里用代码核验过，可以复算。</p>
+      <p>三色贯穿全书：赭金属于<span class="t-tile">瓦片</span>，朱砂属于<span class="t-geo">Geohash</span>，铜绿属于<span class="t-h3">H3</span>。记住颜色，图就不会看错。</p>
     </section>
 
     <footer class="colophon">

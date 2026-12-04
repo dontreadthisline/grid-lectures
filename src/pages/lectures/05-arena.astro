@@ -3,28 +3,28 @@ import Book from '../../layouts/Book.astro';
 import ChapHead from '../../components/ChapHead.astro';
 import Figure from '../../components/Figure.astro';
 ---
-<Book crumb="三方对垒" slug="05-arena" title="三方对垒">
+<Book crumb="三方对比" slug="05-arena" title="三方对比">
 <ChapHead
-  medal="五" latin="COMPARATIO" title="三方对垒：同一场考试的三份答卷"
-  epigraph="差异只有在同一道题上，才从被背诵的表格，变成被看见的理由。"
+  medal="五" latin="COMPARATIO" title="三方对比：同一道题的三种解法"
+  epigraph="只有在同一道题上比较，差异才从背诵的表格变成可以理解的原因。"
     guides={[
-    '前四讲分别推导了三种格网的必然性；本讲把它们请进同一间考场。题目只有一道：把北京的一个点、一片街区、一个邻域，交给三个系统，逐项对账。',
-    '读完你应当获得的不是“谁最好”，而是“什么问题该找谁”——以及为什么这句问法本身就错了。'
+    '前四讲分别推导了三种格网的结构。本讲用同一道题比较三者：把北京的一个点、一片街区、一个邻域，分别交给三个系统处理，逐项对比。',
+    '读完你应当得到的不是“谁最好”，而是“什么问题该用谁”——以及为什么“谁最好”这个问法本身就有问题。'
   ]} />
 
-<h2><span class="sn">§ 5.1</span>考点一：一个点，三个名字</h2>
+<h2><span class="sn">§ 5.1</span>对比一：一个点，三个编号</h2>
 
-<p class="lead">试样还是北京 (<code class="inl">39.9042, 116.4074</code>)。三个系统各给它发一张身份证——请注意三张卡片的信息量与气质之差：</p>
+<p class="lead">试样还是北京 (<code class="inl">39.9042, 116.4074</code>)。三个系统各给它一个编号。三个编号的信息和侧重点完全不同：</p>
 
 <div class="board">
   <p class="fml">瓦片（z12）：<span class="t-tile">12 / 3372 / 1552</span>　·　Geohash（6 字符）：<span class="t-geo">wx4g0b</span>　·　H3（res 7）：<span class="t-h3">8731aa428ffffff</span></p>
-  <p>瓦片说：这地方在第 12 层的第 3372 行 1552 列那张<strong>图</strong>里——它给你的是一幅画的位置。<br/>
-     Geohash 说：它在 <strong>wx4g0b</strong> 号抽屉里——字符串可排序、可前缀，但抽屉是 1.22 × 0.61 km 的横长条。<br/>
-     H3 说：它在编号 <strong>8731aa428ffffff</strong> 的六边形里——3.68 km² 的地块，身份证是 int64，邻居一算便知。</p>
-  <p class="why">三张卡片都“正确”，但它们<strong>回答的是三个不同的问题</strong>：画在哪、抽屉在哪、地块在哪。选型选的不是编码格式，是问题的主语。</p>
+  <p>瓦片的答案是：这个位置在第 12 层第 3372 行 1552 列那张<strong>图</strong>里——描述的是图像的位置。<br/>
+     Geohash 的答案是：<strong>wx4g0b</strong> 号格子——字符串可排序、可前缀匹配，格子是 1.22 × 0.61 km 的长方形。<br/>
+     H3 的答案是：编号 <strong>8731aa428ffffff</strong> 的六边形——面积 3.68 km²，编号是 int64，邻居关系可以直接计算。</p>
+  <p class="why">三个答案都“正确”，但它们<strong>回答的是三个不同的问题</strong>：图像在哪、格子在哪、地块在哪。选型选的不是编码格式，而是问题的类型。</p>
 </div>
 
-<h2><span class="sn">§ 5.2</span>考点二：同一街区，三种刀法</h2>
+<h2><span class="sn">§ 5.2</span>对比二：同一街区，三种切分</h2>
 
 <p>把镜头拉近到同一片街区——一条斜穿的河流、两条街道、一个事故点（黑点）。三种格网各自落刀：</p>
 
@@ -84,12 +84,12 @@ import Figure from '../../components/Figure.astro';
 </svg>
 </Figure>
 
-<p>这张图值得看三遍。第一遍看<strong>河流</strong>：只有 H3 的格子敢和河流“斜着相处”——方形格网里，斜穿的河流被迫肢解进一列阶梯格。第二遍看<strong>黑点的邻居</strong>：在瓦片里它是 8 个邻居之一格的居民；在 Geohash 里它的邻居集合取决于当前格子的长宽比；在 H3 里它有 6 个等距邻居——事故影响面的形状，三个世界给出了三种答案。第三遍看<strong>网格与道路的对齐</strong>：正方形网格与东西向道路天然对齐（城市多是方格网布局，这是瓦片在城市渲染中“顺眼”的深层原因），六边形与任何方向的直线都不对齐，但与“任意方向都同样不对齐”。</p>
+<p>这张图值得仔细看。先看<strong>河流</strong>：只有 H3 的格子敢和河流“斜着相处”——方形格网里，斜穿的河流被迫肢解进一列阶梯格。再看<strong>黑点的邻居</strong>：在瓦片里它是 8 个邻居之一格的居民；在 Geohash 里它的邻居集合取决于当前格子的长宽比；在 H3 里它有 6 个等距邻居——事故影响面的形状，三个世界给出了三种答案。最后看<strong>网格与道路的对齐</strong>：正方形网格与东西向道路天然对齐（城市多是方格网布局，这是瓦片在城市渲染中“顺眼”的深层原因），六边形与任何方向的直线都不对齐，但与“任意方向都同样不对齐”。</p>
 
-<h2><span class="sn">§ 5.3</span>考点三：总账</h2>
+<h2><span class="sn">§ 5.3</span>对比三：汇总</h2>
 
 <table class="sheet">
-  <caption>表 5-1 · 三种格网总账（关键数字均经第七讲实测核对）</caption>
+  <caption>表 5-1 · 三种格网汇总（关键数字均经第七讲实测核对）</caption>
   <thead><tr><th>维度</th><th><span class="t-tile">瓦片金字塔</span></th><th><span class="t-geo">Geohash</span></th><th><span class="t-h3">H3</span></th></tr></thead>
   <tbody>
     <tr><td>格子的名字</td><td>三个整数 z / x / y</td><td>变长 Base32 字符串（1–12 字符）</td><td>64 位整数（hex 15 位）</td></tr>
@@ -109,9 +109,9 @@ import Figure from '../../components/Figure.astro';
 
 <h2><span class="sn">§ 5.4</span>谁修好了谁的裂缝</h2>
 
-<p>对垒不是谩骂，是<strong>互补的显影</strong>。把四讲里积累的“裂缝清单”摊开，补丁关系一目了然：</p>
+<p>对比的目的是看清互补关系。把前四讲发现的问题列出来，相互弥补的关系一目了然：</p>
 
-<Figure no="5-2" caption="裂缝与补丁的关系图。每种格网的裂缝，几乎都能找到另一位匠人的专长来补——唯独“一维前缀”一途，是 Geohash 的独有本领，无人接替。">
+<Figure no="5-2" caption="问题与弥补关系图。每种格网的缺陷，几乎都能用另一种格网的长处来弥补——只有“一维前缀”是 Geohash 独有的能力，没有替代。">
 <svg viewBox="0 0 660 300" role="img" aria-label="裂缝与补丁关系图">
   <defs>
     <marker id="ar5" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
@@ -159,7 +159,7 @@ import Figure from '../../components/Figure.astro';
     <rect x="240" y="232" width="180" height="34" fill="#f2ddd3" fill-opacity=".9" stroke="#a63a2a" stroke-width="1.6"/>
     <text x="330" y="248" text-anchor="middle" fill="#7e2b1f" font-weight="600">独有：一维前缀</text>
     <text x="330" y="262" text-anchor="middle" font-size="9.5" fill="#98906f">B 树 / LIKE / 有序集合</text>
-    <text x="330" y="290" font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="12.5" text-anchor="middle" fill="#7e2b1f">无人接替 · 计数器的专属手艺</text>
+    <text x="330" y="290" font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="12.5" text-anchor="middle" fill="#7e2b1f">没有替代 · 聚合需求的专属能力</text>
   </g>
 </svg>
 </Figure>
@@ -168,26 +168,26 @@ import Figure from '../../components/Figure.astro';
   <p>细心的同学会问：既然 H3 几乎全能，为何不能尽取而代之？两个硬理由。其一，<strong>渲染管线</strong>：屏幕是像素方阵，CDN 键是路径字符串，六边形进不了这个生态位——瓦片与整个互联网的缓存体系共生了几十年。其二，<strong>依赖成本</strong>：Geohash 只要一张纸和一支笔（Base32 表）；H3 的格心定位、邻居计算、面积称重全依赖官方库的二进制实现——它把几何折进了代码，也把门槛折进了依赖。</p>
 </div>
 
-<h2><span class="sn">§ 5.5</span>裁决</h2>
+<h2><span class="sn">§ 5.5</span>结论</h2>
 
-<p>考试结束，宣读成绩的方式只有一句：<strong>三个系统在不同的科目上各得第一，而必有一科不及格。</strong></p>
+<p>结论只有一句：<strong>三个系统各有明显的长处，也各有明显的短板。</strong></p>
 
 <ul class="plain">
-  <li>瓦片在“渲染”科满分——图幅对齐像素、层级即缩放、URL 即缓存键；在“度量”科不及格：面积失匀、极地缺席、邻居算术贫弱。</li>
-  <li>Geohash 在“一维适配”科满分——前缀、排序、去重、缓存无一不精；在“几何”科不及格：形状振荡、接缝失序、极地塌缩。</li>
-  <li>H3 在“度量”科满分——均匀、等距、闭式邻域；在“简朴”科失分：依赖库、位段复杂、层级边界有溢出、渲染需借道他人。</li>
+  <li>瓦片长于渲染：图幅对齐像素、层级即缩放、URL 即缓存键；短于度量：面积不均匀、极地缺失、邻居计算能力弱。</li>
+  <li>Geohash 长于一维适配：前缀、排序、去重、缓存全都适用；短于几何：形状交替变化、接缝处失序、极地收缩。</li>
+  <li>H3 长于度量：面积均匀、邻居等距、邻域有闭式解；短于简单性：依赖库、位段复杂、层级边界有溢出、渲染需要瓦片配合。</li>
 </ul>
 
-<p>所以“哪种格网最好”是一个坏问题，等价于问“锤子、螺丝刀、游标卡尺哪个最好”。第一讲的三难困境三角图，此刻正可作全书的总纲——三种匠人各据一角，不是他们不想居中，是中间的位置<strong>不存在</strong>。选型的艺术因此不在排序，而在<strong>分诊</strong>——这是下一讲全部的内容。</p>
+<p>所以“哪种格网最好”是一个错误的问题，就像问“锤子、螺丝刀、游标卡尺哪个最好”。第一讲的三难困境三角图可以作为全书的总纲：三种系统各占一角，不是不想兼顾，而是中间的位置<strong>不存在</strong>。选型的关键不在排序，而在<strong>匹配需求</strong>——这是下一讲的全部内容。</p>
 
 <section class="recap">
   <h2><span class="sn">∎</span>本讲小结</h2>
-  <p>同一点三个名字：图的位置（瓦片）、抽屉的编号（Geohash）、地块的身份证（H3）。总账十一项，三者各擅胜场：瓦片赢在渲染生态，Geohash 赢在一维前缀，H3 赢在球面度量。裂缝与补丁互为镜像——除“一维前缀”外，每种裂缝都有另一位匠人的专长可补。裁决不是排名，是分诊。</p>
+  <p>同一点三个编号：图像坐标（瓦片）、字符串键（Geohash）、地块编号（H3）。汇总十一项，三者各有所长：瓦片胜在渲染生态，Geohash 胜在一维前缀，H3 胜在球面度量。问题与弥补互相对应——除“一维前缀”外，每种缺陷都有另一种格网的长处可以弥补。结论不是排名，而是按需匹配。</p>
 </section>
 
 <section class="exercises">
   <ol>
-    <li>为一个“城市热力图”产品选格网：渲染层、聚合层、缓存层各选什么？说明每层的雇主是谁。<span class="hint">（渲染给眼睛，聚合给计数器与索引，缓存给计数器——三个雇主可能雇三位匠人。）</span></li>
+    <li>为一个“城市热力图”产品选格网：渲染层、聚合层、缓存层各选什么？说明每层对应哪类需求。<span class="hint">（渲染层对应显示，聚合层对应统计与检索，缓存层对应归并——三类需求可能需要三种格网。）</span></li>
     <li>表 5-1 里“每层细分”一栏：4、32、7 三个数字分别从哪里来？哪个是“几何决定的”，哪个是“编码决定的”？<span class="hint">（四叉树是投影平面决定的；32 是 5 bit 的选择；7 是六边形剖分的妥协。）</span></li>
     <li>如果要在南极洲做科考站的物资调度系统，三选一，选谁？为什么另外两位出局？</li>
   </ol>

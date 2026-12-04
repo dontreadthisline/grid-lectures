@@ -14,7 +14,7 @@ export const lectures: Lec[] = [
   { slug: '03-geohash', no: '三', medal: '三', title: 'Geohash',        latin: 'DE GEOHASH', gist: '一维化的代价' },
   { slug: '04-h3',      no: '四', medal: '四', title: 'H3 六边形',      latin: 'DE HEXAGONIS', gist: 'Uber 的球面答卷' },
   { slug: '05-arena',   no: '五', medal: '五', title: '三方对垒',       latin: 'COMPARATIO', gist: '同一场考试的三份答卷' },
-  { slug: '06-choice',  no: '六', medal: '六', title: '选型讲义',       latin: 'DE ELECTV', gist: '决策树与场景判例' },
+  { slug: '06-choice',  no: '六', medal: '六', title: '选型讲义',       latin: 'DE ELECTV', gist: '决策树与典型场景' },
   { slug: '07-lab',     no: '七', medal: '七', title: '动手课',         latin: 'EXPERIMENTVM', gist: '把三种格网放到同一张桌上' },
 ];
 

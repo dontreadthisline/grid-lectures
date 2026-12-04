@@ -5,25 +5,25 @@ import Figure from '../../components/Figure.astro';
 ---
 <Book crumb="选型讲义" slug="06-choice" title="选型讲义">
 <ChapHead
-  medal="六" latin="DE ELECTV" title="选型讲义：决策树与判例"
-  epigraph="如无必要，勿增实体；如有必要，一个也不许省。"
+  medal="六" latin="DE ELECTV" title="选型讲义：决策树与典型场景"
+  epigraph="如无必要，勿增实体；如有必要，一个也不能省。"
   cite="奥卡姆的威廉"
   guides={[
-    '原理讲完，本讲讲手艺。选型的第一律：先问问题的主语——眼睛、索引，还是计数器；第二律：问极地和边界——你的业务地图上，有没有人会站在日界线上。',
-    '本讲给出一张决策树、六个判例、一份反模式清单。判例比结论重要：诸位以后遇到新场景，请回判例找类比，而不是背表格。'
+    '原理讲完，本讲讲方法。选型第一条：先明确需求类型——渲染、查询，还是聚合；第二条：检查极地和边界——业务覆盖范围内有没有日界线或高纬度场景。',
+    '本讲给出一张决策树、六个典型场景、一份反模式清单。场景比结论重要：以后遇到新需求，先找相似的场景做类比，而不是套表格。'
   ]} />
 
-<h2><span class="sn">§ 6.1</span>第一问：问题的主语</h2>
+<h2><span class="sn">§ 6.1</span>第一问：需求类型</h2>
 
-<p class="lead">五讲推演到这里，选型其实只剩一个动作——<strong>给问题断句</strong>。凡空间系统，需求句子的主语无非三种人：</p>
+<p class="lead">到这里，选型只剩一个动作——<strong>判断需求类型</strong>。空间系统的需求无非三类：</p>
 
 <ul class="plain">
-  <li>主语是<strong>眼睛</strong>（“给我看地图 / 看这附近什么样”）→ 雇<span class="t-tile">瓦片</span>；</li>
-  <li>主语是<strong>索引</strong>（“找出附近一公里所有 X / 比较两块地方”）→ 雇<span class="t-h3">H3</span>；</li>
-  <li>主语是<strong>计数器</strong>（“把点归堆 / 去重 / 做键”）→ 雇<span class="t-geo">Geohash</span>，除非这一堆还要互相比较面积——那还是<span class="t-h3">H3</span>。</li>
+  <li><strong>渲染</strong>（“显示地图 / 显示这附近的样子”）→ 用<span class="t-tile">瓦片</span>；</li>
+  <li><strong>查询</strong>（“找出附近一公里所有 X / 比较两块区域”）→ 用<span class="t-h3">H3</span>；</li>
+  <li><strong>聚合</strong>（“把点归类 / 去重 / 做键”）→ 用<span class="t-geo">Geohash</span>；如果归类后还要比较面积，用<span class="t-h3">H3</span>。</li>
 </ul>
 
-<p>把这句断好，八成的选型争论便可终结。剩下两成，靠两张附加问卷：业务地图<strong>包不包括极地</strong>（包括则 Geohash 出局，瓦片缺位）；业务键<strong>要不要进 URL / 消息 / 日志</strong>（要则 Geohash 的字符串有独有优势）。</p>
+<p>需求类型判断清楚，八成的选型争论就可以结束。剩下两成，靠两个附加问题：业务范围<strong>是否包括极地</strong>（包括则 Geohash 不适用，瓦片有缺口）；编码<strong>是否要进 URL / 消息 / 日志</strong>（要则 Geohash 的字符串形式更合适）。</p>
 
 <h2><span class="sn">§ 6.2</span>决策树</h2>
 
@@ -37,7 +37,7 @@ import Figure from '../../components/Figure.astro';
   <!-- 根 -->
   <polygon points="330,24 420,52 330,80 240,52" fill="#f2ecdc" stroke="#6b6150" stroke-width="1.4"/>
   <text x="330" y="50" font-size="13" font-family="'Kaiti SC','STKaiti',KaiTi,serif" text-anchor="middle" fill="#2f2a1d">问题的主语是谁？</text>
-  <text x="330" y="68" font-size="10" font-family="ui-monospace,Menlo,monospace" text-anchor="middle" fill="#98906f">先断句，再选型</text>
+  <text x="330" y="68" font-size="10" font-family="ui-monospace,Menlo,monospace" text-anchor="middle" fill="#98906f">先明确需求，再选型</text>
   <!-- 三分支 -->
   <g stroke="#6b6150" stroke-width="1.2" fill="none">
     <path d="M 330 80 L 330 100 L 110 100 L 110 118" marker-end="url(#ar6)"/>
@@ -83,7 +83,7 @@ import Figure from '../../components/Figure.astro';
   <!-- 混合提示 -->
   <path d="M 110 166 L 110 300" stroke="none"/>
   <rect x="240" y="306" width="180" height="34" rx="8" fill="#f7f2e6" stroke="#6b6150" stroke-width="1.2" stroke-dasharray="4 3"/>
-  <text x="330" y="328" font-size="12" font-family="'Kaiti SC','STKaiti',KaiTi,serif" text-anchor="middle" fill="#2f2a1d">一个系统常雇三位匠人</text>
+  <text x="330" y="328" font-size="12" font-family="'Kaiti SC','STKaiti',KaiTi,serif" text-anchor="middle" fill="#2f2a1d">一个系统常用三种格网</text>
   <g stroke="#98906f" stroke-width="1" fill="none" stroke-dasharray="2 3">
     <path d="M 200 284 V 306"/>
     <path d="M 460 284 V 306"/>
@@ -91,33 +91,33 @@ import Figure from '../../components/Figure.astro';
 </svg>
 </Figure>
 
-<h2><span class="sn">§ 6.3</span>判例集</h2>
+<h2><span class="sn">§ 6.3</span>典型场景</h2>
 
-<p>以下六个判例，覆盖多数业务。每一案先给案情，再给判决与理由——理由永远比判决值钱。</p>
+<p>以下六个场景覆盖多数业务。每个场景先描述需求，再给结论和理由——理由比结论更重要。</p>
 
-<h3>判例一 · 地图底图服务</h3>
-<p><strong>案情</strong>：给 App 与网页供全球底图，支持连续缩放， CDN 分发。<strong>判决</strong>：<span class="t-tile">瓦片</span>，无争议。渲染管线从屏幕像素反推可视瓦片，一次请求几十张图，缓存命中即回源结束——这套流水线是三十年互联网基建的既成事实，六边形没有入场券。<strong>注意</strong>：底图是“画”，不是“数”；一切数据图层（车辆点、热力）另议。</p>
+<h3>场景一 · 地图底图服务</h3>
+<p><strong>需求</strong>：给 App 与网页供全球底图，支持连续缩放， CDN 分发。<strong>结论</strong>：<span class="t-tile">瓦片</span>，无争议。渲染管线从屏幕像素反推可视瓦片，一次请求几十张图，缓存命中即回源结束——这套流程是三十年互联网基础设施的既成方案，六边形无法替代。<strong>注意</strong>：底图只负责显示，不含数据；数据图层（车辆点、热力）另行处理。</p>
 
-<h3>判例二 · 网约车派单</h3>
-<p><strong>案情</strong>：找到乘客 3 公里内所有空驶车辆，毫秒级响应，且全城供需要分区域比较。<strong>判决</strong>：<span class="t-h3">H3</span>。位置写入时量化为 res 8 或 res 9 的 int64，派单查询即 k 环集合匹配；供需比在同一把秤上计算——这正是 H3 的出生场景（Uber 的 surge 定价），滴滴们沿用至今。若用 Geohash：形状忽方忽长，供需区域的“大小”不可比；若用瓦片：面积失匀会让高纬城市的“3 公里”名存实亡——莫斯科的司机第一个不服。</p>
+<h3>场景二 · 网约车派单</h3>
+<p><strong>需求</strong>：找到乘客 3 公里内所有空驶车辆，毫秒级响应，且全城供需要分区域比较。<strong>结论</strong>：<span class="t-h3">H3</span>。位置写入时量化为 res 8 或 res 9 的 int64，派单查询即 k 环集合匹配；供需比建立在面积可比的基础上——这正是 H3 的设计初衷（Uber 的动态定价），各家出行公司沿用至今。若用 Geohash：格子形状交替变化，供需区域的大小不可比；若用瓦片：面积不均匀会使高纬城市的“3 公里”实际范围明显缩水。</p>
 
-<h3>判例三 · 城市热力图</h3>
-<p><strong>案情</strong>：把千万级行为点聚合为城市密度图，按色彩渲染在前端底图上。<strong>判决</strong>：<strong>双匠人</strong>。聚合层用 <span class="t-h3">H3</span>（格子面积可比，密度才有物理意义——用瓦片聚合，格陵兰看起来永远比非洲“热闹”）；渲染层把 H3 格心转瓦片坐标上色，或直接绘制六边形多边形。<strong>要点</strong>：统计与渲染是两位雇主，勿使一位匠人一身兼任两役。</p>
+<h3>场景三 · 城市热力图</h3>
+<p><strong>需求</strong>：把千万级行为点聚合为城市密度图，按色彩渲染在前端底图上。<strong>结论</strong>：<strong>两套格网</strong>。聚合层用 <span class="t-h3">H3</span>（格子面积可比，密度才有物理意义——用瓦片聚合，格陵兰看起来永远比非洲“热闹”）；渲染层把 H3 格心转瓦片坐标上色，或直接绘制六边形多边形。<strong>要点</strong>：统计与渲染是两类需求，不要用一种格网同时满足两类。</p>
 
-<h3>判例四 · 位置短链与缓存键</h3>
-<p><strong>案情</strong>：把当前位置变成可读可传的短码；或给“某地某类请求”做缓存键去重。<strong>判决</strong>：<span class="t-geo">Geohash</span>。字符串天然进 URL、进日志、进 Redis 键；前缀匹配即分级缓存（<code class="inl">wx4g</code> 全城共享、<code class="inl">wx4g0b</code> 街区独立）。<strong>红线</strong>：只作键与桶，不作邻域查询——判例五将以实测示其后果。</p>
+<h3>场景四 · 位置短链与缓存键</h3>
+<p><strong>需求</strong>：把当前位置变成可读可传的短码；或给“某地某类请求”做缓存键去重。<strong>结论</strong>：<span class="t-geo">Geohash</span>。字符串天然进 URL、进日志、进 Redis 键；前缀匹配即分级缓存（<code class="inl">wx4g</code> 全城共享、<code class="inl">wx4g0b</code> 街区独立）。<strong>红线</strong>：只用作键和分桶，不作邻域查询——场景五用实测数据说明原因。</p>
 
-<h3>判例五 · 附近的人 / 附近的店（半径查询）</h3>
-<p><strong>案情</strong>：LBS 经典需求，找半径 R 内的对象。<strong>判决</strong>：<span class="t-h3">H3</span> 为主。k 环覆盖半径，格心距离精筛，两层即收敛。Geohash 的九宫格补丁也能用，但代价清单长：边界两侧前缀全异（日界线事故，第七讲复现）、格子 2:1 长宽让“九宫格”实际覆盖一个矩形而非方形、极地直接失效。瓦片方案则连“同一层面积可比”都保证不了——查出来的“附近”，纬度越高越缩水。</p>
+<h3>场景五 · 附近的人 / 附近的店（半径查询）</h3>
+<p><strong>需求</strong>：LBS 经典需求，找半径 R 内的对象。<strong>结论</strong>：<span class="t-h3">H3</span> 为主。k 环覆盖半径，格心距离精筛，两层即收敛。Geohash 的九宫格方案也能用，但代价很多：边界两侧前缀全异（日界线事故，第七讲复现）、格子 2:1 长宽让“九宫格”实际覆盖一个矩形而非方形、极地直接失效。瓦片方案连“同一层面积可比”都无法保证——查询结果的“附近”，纬度越高实际范围越小。</p>
 
-<h3>判例六 · 全球物流 / 极地作业</h3>
-<p><strong>案情</strong>：航线规划、极地科考、全球船舶追踪。<strong>判决</strong>：<span class="t-h3">H3</span>。瓦片在 ±85° 截断（北极圈内直接缺席），Geohash 的经度位在极地物理塌缩；H3 是三者中唯一“全球同秤”的方案。十二只五边形尽量安排在海洋，而船舶追踪的主战场恰在海上——也算一桩相宜的巧合。</p>
+<h3>场景六 · 全球物流 / 极地作业</h3>
+<p><strong>需求</strong>：航线规划、极地科考、全球船舶追踪。<strong>结论</strong>：<span class="t-h3">H3</span>。瓦片在 ±85° 截断（北极圈内直接缺席），Geohash 的经度位在极地物理塌缩；H3 是三者中唯一“全球同秤”的方案。十二个五边形大多位于海洋，而船舶追踪的主要范围恰在海上。</p>
 
-<h2><span class="sn">§ 6.4</span>混合架构：三位匠人同场</h2>
+<h2><span class="sn">§ 6.4</span>混合架构：三种格网并存</h2>
 
-<p>成熟系统的实况，是三种格网<strong>各守一段流水线</strong>。以一个典型的“实时位置平台”为例：</p>
+<p>实际系统中，三种格网通常<strong>各负责一段流程</strong>。以一个典型的“实时位置平台”为例：</p>
 
-<Figure no="6-2" caption="实时位置平台的格网分工。上报与索引走 H3（int64 列 + k 环查询）；缓存与去重走 Geohash（前缀键）；出图给眼睛走瓦片（聚合结果转图层）。三种编码共存于同一条数据流，各在其位。">
+<Figure no="6-2" caption="实时位置平台的格网分工。上报与索引走 H3（int64 列 + k 环查询）；缓存与去重走 Geohash（前缀键）；出图给眼睛走瓦片（聚合结果转图层）。三种编码共存于同一条数据流，各司其职。">
 <svg viewBox="0 0 660 150" role="img" aria-label="混合架构数据流">
   <defs>
     <marker id="ar6b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
@@ -154,33 +154,33 @@ import Figure from '../../components/Figure.astro';
     </g>
   </g>
   <g font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="12.5" fill="#6b6150" text-anchor="middle">
-    <text x="330" y="138">量化一次，三种名字并存：地块的身份证、抽屉的键、画框的坐标</text>
+    <text x="330" y="138">量化一次，三种编码并存：地块编号（H3）、缓存键（Geohash）、图层坐标（瓦片）</text>
   </g>
 </svg>
 </Figure>
 
-<p>请注意架构图里最不起眼却最贵的一条边：<strong>“上报点流 → H3”的量化发生在写入时</strong>。一次 int64 的计算，换来此后所有查询的集合运算——这正是第一性原理的最终兑现：把几何折叠进编码，把运行时的计算降为查表。</p>
+<p>注意架构图中最关键的一步：<strong>“上报点流 → H3”的量化发生在写入时</strong>。写入时算一次 int64，之后所有查询都变成集合运算——这正是第一性原理的最终落地：把几何计算转移到编码阶段，运行时只需查表。</p>
 
 <h2><span class="sn">§ 6.5</span>反模式清单</h2>
 
 <ul class="plain">
   <li><strong>用 Geohash 前缀当邻域</strong>：<code class="inl">wx4g08</code> 与 <code class="inl">wx4g0b</code> 相邻，但同前缀的格子可以在对角线两端。前缀管包含，不管相邻——两码事。</li>
   <li><strong>用瓦片做跨纬度统计</strong>：z12 瓦片在新加坡和莫斯科的面积差 1.6 倍起——统计先天失准。</li>
-  <li><strong>用 H3 当底图网格</strong>：六边形与像素方阵不合榫，强行渲染只会把“等距”的美德换成满屏锯齿。</li>
-  <li><strong>以一种格网包揽全部需求</strong>：让眼睛用 H3、让索引用瓦片，都是拿匠人的短板当长板使——第一讲三难困境图即是诊断书。</li>
-  <li><strong>把格心当真实位置</strong>：格子是量化的产物，格心是量化的残差（第一讲 § 1.3）。显示车辆位置用原始坐标，统计用格子——混用的产品会把整条街的车都画到河中央。</li>
+  <li><strong>用 H3 做底图渲染</strong>：六边形与像素网格不对齐，直接渲染只会牺牲清晰度。</li>
+  <li><strong>用一种格网满足所有需求</strong>：用 H3 做显示、用瓦片做检索，都是用错了工具——第一讲的三难困境图说明了原因。</li>
+  <li><strong>把格心当真实位置</strong>：格子是量化的产物，格心与实际位置有偏差（第一讲 § 1.3）。显示车辆位置用原始坐标，统计用格子——混用会把整条街的车显示到河中央。</li>
 </ul>
 
 <section class="recap">
   <h2><span class="sn">∎</span>本讲小结</h2>
-  <p>选型第一律：先断句，问题的主语是眼睛、索引还是计数器；第二律：检查极地与边界这两个“诊断项”。六个判例给出默认裁决：底图瓦片、派单与半径查询 H3、键与去重 Geohash、热力图双匠人、全球业务 H3。成熟系统三位匠人同场，量化在写入时一次完成。反模式的共同根源：职责错配——匠人承担了雇主的职能。</p>
+  <p>选型第一条：先判断需求类型——渲染、查询还是聚合；第二条：检查极地和边界这两个条件。六个场景给出默认结论：底图用瓦片、派单与半径查询用 H3、键与去重用 Geohash、热力图用两套格网、全球业务用 H3。实际系统中三种格网并存，量化在写入时一次完成。反模式的共同根源是需求与工具的错配。</p>
 </section>
 
 <section class="exercises">
   <ol>
     <li>外卖“配送范围”通常是不规则多边形（沿道路可达性圈定）。三种格网都不直接支持多边形语义，怎么组合使用？<span class="hint">（多边形保留在几何层，格网做写入时粗筛与倒排索引——先集合后几何。）</span></li>
-    <li>判例四的缓存键若换成 H3 int64，损失什么、获得什么？<span class="hint">（失去字符串前缀的分级缓存与日志可读性；获得 int64 比较的紧凑与邻居算术。）</span></li>
-    <li>你的系统若只服务一个城市（如旧金山，纬度 37.7°），瓦片的面积失匀是否还是问题？这会改变判例三的判决吗？<span class="hint">（单城市跨纬度极窄，墨卡托失匀可忽略——判例要跟着业务地图的边界走，这正是本讲“回判例找类比”的含义。）</span></li>
+    <li>场景四的缓存键若换成 H3 int64，损失什么、获得什么？<span class="hint">（失去字符串前缀的分级缓存与日志可读性；获得 int64 比较的紧凑与邻居算术。）</span></li>
+    <li>你的系统若只服务一个城市（如旧金山，纬度 37.7°），瓦片的面积不均匀是否还是问题？这会改变场景三的结论吗？<span class="hint">（单个城市跨越的纬度范围很窄，墨卡托变形可以忽略——结论要跟着业务范围走，这正是本讲“找相似场景做类比”的含义。）</span></li>
   </ol>
 </section>
 </Book>
