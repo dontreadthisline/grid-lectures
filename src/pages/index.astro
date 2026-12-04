@@ -29,42 +29,61 @@ const pro = lectures.find(l => l.slug === 'prologue')!;
       <h1>铺满地球<span class="sub-t">瓦片、Geohash 与 H3 的格网原理讲义</span></h1>
 
       <!-- 封面纹章：三种格网叠在同一个球上 -->
-      <svg viewBox="0 0 640 300" role="img" aria-label="封面纹章：正方形、Z 曲线与六边形三种格网" style="max-width:600px;margin:34px auto 0;display:block;">
-        <!-- 地球圆盘与经纬细线 -->
+      <svg viewBox="0 0 720 350" role="img" aria-label="封面纹章：北京的位置在地球上的三种编码" style="max-width:700px;margin:30px auto 0;display:block;">
+        <!-- 地球圆盘与经纬线 -->
         <g stroke="#c9bd9c" stroke-width="1" fill="none">
-          <circle cx="320" cy="150" r="128" stroke="#b7ab8a" stroke-width="1.5"/>
-          <ellipse cx="320" cy="150" rx="128" ry="40"/>
-          <ellipse cx="320" cy="150" rx="128" ry="86"/>
-          <ellipse cx="320" cy="150" rx="48" ry="128"/>
-          <ellipse cx="320" cy="150" rx="98" ry="128"/>
-          <line x1="192" y1="150" x2="448" y2="150" stroke="#b7ab8a"/>
+          <circle cx="280" cy="170" r="130" stroke="#b7ab8a" stroke-width="1.5"/>
+          <ellipse cx="280" cy="170" rx="130" ry="43"/>
+          <ellipse cx="280" cy="170" rx="130" ry="90"/>
+          <ellipse cx="280" cy="170" rx="50" ry="130"/>
+          <ellipse cx="280" cy="170" rx="102" ry="130"/>
+          <line x1="150" y1="170" x2="410" y2="170" stroke="#b7ab8a"/>
+          <line x1="280" y1="57" x2="280" y2="283" stroke-dasharray="2 4"/>
         </g>
-        <!-- 瓦片：左上四叉树 -->
-        <g stroke="#a2721b" stroke-width="2" fill="none">
-          <rect x="200" y="42" width="60" height="60" fill="#f0e3c4" fill-opacity=".8"/>
-          <line x1="230" y1="42" x2="230" y2="102"/>
-          <line x1="200" y1="72" x2="260" y2="72"/>
-          <rect x="230" y="42" width="30" height="30" fill="#a2721b" fill-opacity=".28"/>
+        <!-- 北京标注：39.90N 116.41E -->
+        <g>
+          <circle cx="389" cy="87" r="5" fill="#2f2a1d"/>
+          <circle cx="389" cy="87" r="10" fill="none" stroke="#2f2a1d" stroke-width="1" stroke-opacity=".5"/>
+          <line x1="389" y1="87" x2="389" y2="60" stroke="#2f2a1d" stroke-width="1"/>
+          <text x="389" y="52" font-size="11" fill="#2f2a1d" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">北京 39.90°N 116.41°E</text>
         </g>
-        <!-- Geohash：右侧 Z 曲线 -->
-        <path d="M 372 96 v28 h28 v-28 h28 v56 h-28 v28 h-28 v-28 h-28 v56 h56"
-              fill="none" stroke="#a63a2a" stroke-width="2.5" stroke-linecap="square"/>
-        <g fill="#a63a2a">
-          <circle cx="372" cy="96" r="3.5"/><circle cx="456" cy="180" r="3.5"/>
+        <!-- 三条引线 -->
+        <path d="M 397 84 C 424 70, 440 58, 462 50" fill="none" stroke="#a2721b" stroke-width="1.6"/>
+        <path d="M 398 92 C 428 120, 438 160, 462 178" fill="none" stroke="#a63a2a" stroke-width="1.6"/>
+        <path d="M 392 96 C 415 170, 430 250, 462 300" fill="none" stroke="#2f6b52" stroke-width="1.6"/>
+        <!-- 卡片一：瓦片（z22） -->
+        <g transform="translate(462,26)">
+          <g stroke="#a2721b" stroke-width="1.8" fill="none">
+            <rect x="0" y="0" width="44" height="44" fill="#f0e3c4"/>
+            <line x1="22" y1="0" x2="22" y2="44"/>
+            <line x1="0" y1="22" x2="44" y2="22"/>
+            <rect x="22" y="0" width="22" height="22" fill="#a2721b" fill-opacity=".35"/>
+          </g>
+          <text x="56" y="16" font-size="13" fill="#7c5712" font-family="'Kaiti SC','STKaiti',KaiTi,serif">瓦片金字塔</text>
+          <text x="56" y="38" font-size="11.5" fill="#7c5712" font-family="ui-monospace,Menlo,monospace">z22 / 3453396 / 1589332</text>
         </g>
-        <!-- H3：下方六边形环 -->
-        <g stroke="#2f6b52" stroke-width="2" fill="none">
-          <polygon points="320,196 336,205 336,223 320,232 304,223 304,205" fill="#2f6b52" fill-opacity=".22"/>
-          <polygon points="336,175 352,184 352,202 336,211 320,202 320,184" fill="none" stroke-opacity=".8"/>
-          <polygon points="304,175 320,184 320,202 304,211 288,202 288,184" fill="none" stroke-opacity=".8"/>
-          <polygon points="320,154 336,163 336,181 320,190 304,181 304,163" fill="none" stroke-opacity=".5"/>
-          <polygon points="336,217 352,226 352,244 336,253 320,244 320,226" fill="none" stroke-opacity=".5"/>
-          <polygon points="304,217 320,226 320,244 304,253 288,244 288,226" fill="none" stroke-opacity=".5"/>
+        <!-- 卡片二：Geohash -->
+        <g transform="translate(462,156)">
+          <g stroke="#d9cfb2" stroke-width="1">
+            <line x1="14" y1="0" x2="14" y2="44"/><line x1="30" y1="0" x2="30" y2="44"/>
+            <line x1="0" y1="22" x2="44" y2="22"/>
+          </g>
+          <path d="M 2 4 v18 h14 v-18 h14 v36 h-14 v-9 h14" fill="none" stroke="#a63a2a" stroke-width="2.2" stroke-linecap="square"/>
+          <circle cx="2" cy="4" r="3" fill="#a63a2a"/>
+          <text x="56" y="16" font-size="13" fill="#7e2b1f" font-family="'Kaiti SC','STKaiti',KaiTi,serif">Geohash</text>
+          <text x="56" y="38" font-size="11.5" fill="#7e2b1f" font-family="ui-monospace,Menlo,monospace">wx4g0bm6c408</text>
         </g>
-        <g font-size="11" fill="#98906f" font-family="ui-monospace,Menlo,monospace" text-anchor="middle">
-          <text x="230" y="124">z / x / y</text>
-          <text x="414" y="80">0110…</text>
-          <text x="320" y="254" dy="18">cell</text>
+        <!-- 卡片三：H3（res 9） -->
+        <g transform="translate(462,280)">
+          <g stroke="#2f6b52" stroke-width="1.6" fill="none">
+            <polygon points="22,4 36,12 36,28 22,36 8,28 8,12" fill="#2f6b52" fill-opacity=".28"/>
+            <polygon points="36,-4 50,4 50,20 36,28 22,20 22,4" stroke-opacity=".8"/>
+            <polygon points="8,-4 22,4 22,20 8,28 -6,20 -6,4" stroke-opacity=".8"/>
+            <polygon points="36,12 50,20 50,36 36,44 22,36 22,20" stroke-opacity=".6"/>
+            <polygon points="8,12 22,20 22,36 8,44 -6,36 -6,20" stroke-opacity=".6"/>
+          </g>
+          <text x="56" y="16" font-size="13" fill="#234f3c" font-family="'Kaiti SC','STKaiti',KaiTi,serif">H3 六边形</text>
+          <text x="56" y="38" font-size="11.5" fill="#234f3c" font-family="ui-monospace,Menlo,monospace">res 9 · 8931aa4282fffff</text>
         </g>
       </svg>
 
