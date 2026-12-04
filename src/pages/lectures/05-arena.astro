@@ -103,7 +103,7 @@ import Figure from '../../components/Figure.astro';
     <tr><td>一维索引适配</td><td>无（URL 路径即键）</td><td>B 树 / LIKE / Redis 天然可用</td><td>int64 等值 JOIN</td></tr>
     <tr><td>典型格子总量</td><td>z22 ≈ 1.76 × 10¹³</td><td>12 字符 = 2⁶⁰</td><td>res 7 ≈ 9,882 万</td></tr>
     <tr><td>极地可用性</td><td>±85.05° 截断</td><td>编码可用 · 物理失真</td><td>全程可用（五边形轻微特例）</td></tr>
-    <tr><td>为谁打工</td><td>眼睛（渲染）</td><td>计数器（桶与键）</td><td>索引与度量</td></tr>
+    <tr><td>为谁服务</td><td>眼睛（渲染）</td><td>计数器（桶与键）</td><td>索引与度量</td></tr>
   </tbody>
 </table>
 
@@ -111,7 +111,7 @@ import Figure from '../../components/Figure.astro';
 
 <p>对垒不是谩骂，是<strong>互补的显影</strong>。把四讲里积累的“裂缝清单”摊开，补丁关系一目了然：</p>
 
-<Figure no="5-2" caption="裂缝与补丁的关系图。每种格网的裂缝，几乎都能找到另一位匠人的招牌手艺来补——除了“一维前缀”这一件，是 Geohash 的独门绝活，无人接替。">
+<Figure no="5-2" caption="裂缝与补丁的关系图。每种格网的裂缝，几乎都能找到另一位匠人的专长来补——唯独“一维前缀”一途，是 Geohash 的独有本领，无人接替。">
 <svg viewBox="0 0 660 300" role="img" aria-label="裂缝与补丁关系图">
   <defs>
     <marker id="ar5" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
@@ -137,7 +137,7 @@ import Figure from '../../components/Figure.astro';
   <!-- Geohash 裂缝 → H3 修补 -->
   <g font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#6b6150">
     <rect x="30" y="112" width="180" height="34" fill="#f2ddd3" fill-opacity=".6" stroke="#a63a2a" stroke-width="1"/>
-    <text x="120" y="128" text-anchor="middle">裂缝：边界翻脸</text>
+    <text x="120" y="128" text-anchor="middle">裂缝：边界失序</text>
     <text x="120" y="142" text-anchor="middle" font-size="9.5" fill="#98906f">日界线两侧全异</text>
     <rect x="450" y="112" width="180" height="34" fill="#d7e4da" fill-opacity=".7" stroke="#2f6b52" stroke-width="1.2"/>
     <text x="540" y="128" text-anchor="middle">补丁：k 环算术</text>
@@ -154,10 +154,10 @@ import Figure from '../../components/Figure.astro';
     <text x="120" y="202" text-anchor="middle" font-size="9.5" fill="#98906f">URL 即地址</text>
     <path d="M 444 189 H 216" stroke="#6b6150" stroke-width="1.3" marker-end="url(#ar5)"/>
   </g>
-  <!-- Geohash 独门 -->
+  <!-- Geohash 独有 -->
   <g font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#6b6150">
     <rect x="240" y="232" width="180" height="34" fill="#f2ddd3" fill-opacity=".9" stroke="#a63a2a" stroke-width="1.6"/>
-    <text x="330" y="248" text-anchor="middle" fill="#7e2b1f" font-weight="600">独门：一维前缀</text>
+    <text x="330" y="248" text-anchor="middle" fill="#7e2b1f" font-weight="600">独有：一维前缀</text>
     <text x="330" y="262" text-anchor="middle" font-size="9.5" fill="#98906f">B 树 / LIKE / 有序集合</text>
     <text x="330" y="290" font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="12.5" text-anchor="middle" fill="#7e2b1f">无人接替 · 计数器的专属手艺</text>
   </g>
@@ -165,7 +165,7 @@ import Figure from '../../components/Figure.astro';
 </Figure>
 
 <div class="aside">
-  <p>细心的同学会问：既然 H3 几乎全能，为什么不“一统江湖”？两个硬理由。其一，<strong>渲染管线</strong>：屏幕是像素方阵，CDN 键是路径字符串，六边形进不了这个生态位——瓦片与整个互联网的缓存体系共生了几十年。其二，<strong>依赖成本</strong>：Geohash 只要一张纸和一支笔（Base32 表）；H3 的格心定位、邻居计算、面积称重全依赖官方库的二进制实现——它把几何折进了代码，也把门槛折进了依赖。</p>
+  <p>细心的同学会问：既然 H3 几乎全能，为何不能尽取而代之？两个硬理由。其一，<strong>渲染管线</strong>：屏幕是像素方阵，CDN 键是路径字符串，六边形进不了这个生态位——瓦片与整个互联网的缓存体系共生了几十年。其二，<strong>依赖成本</strong>：Geohash 只要一张纸和一支笔（Base32 表）；H3 的格心定位、邻居计算、面积称重全依赖官方库的二进制实现——它把几何折进了代码，也把门槛折进了依赖。</p>
 </div>
 
 <h2><span class="sn">§ 5.5</span>裁决</h2>
@@ -174,15 +174,15 @@ import Figure from '../../components/Figure.astro';
 
 <ul class="plain">
   <li>瓦片在“渲染”科满分——图幅对齐像素、层级即缩放、URL 即缓存键；在“度量”科不及格：面积失匀、极地缺席、邻居算术贫弱。</li>
-  <li>Geohash 在“一维适配”科满分——前缀、排序、去重、缓存无一不精；在“几何”科不及格：形状振荡、边界翻脸、极地塌缩。</li>
+  <li>Geohash 在“一维适配”科满分——前缀、排序、去重、缓存无一不精；在“几何”科不及格：形状振荡、接缝失序、极地塌缩。</li>
   <li>H3 在“度量”科满分——均匀、等距、闭式邻域；在“简朴”科失分：依赖库、位段复杂、层级边界有溢出、渲染需借道他人。</li>
 </ul>
 
-<p>所以“哪种格网最好”是一个坏问题，等价于问“锤子、螺丝刀、游标卡尺哪个最好”。第一讲的三难困境三角图，此刻可以裱起来了——三种匠人各据一角，不是他们不想居中，是中间的位置<strong>不存在</strong>。选型的艺术因此不在排序，而在<strong>分诊</strong>——这是下一讲全部的内容。</p>
+<p>所以“哪种格网最好”是一个坏问题，等价于问“锤子、螺丝刀、游标卡尺哪个最好”。第一讲的三难困境三角图，此刻正可作全书的总纲——三种匠人各据一角，不是他们不想居中，是中间的位置<strong>不存在</strong>。选型的艺术因此不在排序，而在<strong>分诊</strong>——这是下一讲全部的内容。</p>
 
 <section class="recap">
   <h2><span class="sn">∎</span>本讲小结</h2>
-  <p>同一点三个名字：图的位置（瓦片）、抽屉的编号（Geohash）、地块的身份证（H3）。总账十一项，三者各擅胜场：瓦片赢在渲染生态，Geohash 赢在一维前缀，H3 赢在球面度量。裂缝与补丁互为镜像——除“一维前缀”外，每种裂缝都有另一位匠人的招牌手艺可补。裁决不是排名，是分诊。</p>
+  <p>同一点三个名字：图的位置（瓦片）、抽屉的编号（Geohash）、地块的身份证（H3）。总账十一项，三者各擅胜场：瓦片赢在渲染生态，Geohash 赢在一维前缀，H3 赢在球面度量。裂缝与补丁互为镜像——除“一维前缀”外，每种裂缝都有另一位匠人的专长可补。裁决不是排名，是分诊。</p>
 </section>
 
 <section class="exercises">

@@ -23,7 +23,7 @@ import Figure from '../../components/Figure.astro';
   <li>主语是<strong>计数器</strong>（“把点归堆 / 去重 / 做键”）→ 雇<span class="t-geo">Geohash</span>，除非这一堆还要互相比较面积——那还是<span class="t-h3">H3</span>。</li>
 </ul>
 
-<p>把这句断好，八成的选型争论可以散会。剩下两成，靠两张附加问卷：业务地图<strong>包不包括极地</strong>（包括则 Geohash 出局，瓦片缺位）；业务键<strong>要不要进 URL / 消息 / 日志</strong>（要则 Geohash 的字符串有独门优势）。</p>
+<p>把这句断好，八成的选型争论便可终结。剩下两成，靠两张附加问卷：业务地图<strong>包不包括极地</strong>（包括则 Geohash 出局，瓦片缺位）；业务键<strong>要不要进 URL / 消息 / 日志</strong>（要则 Geohash 的字符串有独有优势）。</p>
 
 <h2><span class="sn">§ 6.2</span>决策树</h2>
 
@@ -102,16 +102,16 @@ import Figure from '../../components/Figure.astro';
 <p><strong>案情</strong>：找到乘客 3 公里内所有空驶车辆，毫秒级响应，且全城供需要分区域比较。<strong>判决</strong>：<span class="t-h3">H3</span>。位置写入时量化为 res 8 或 res 9 的 int64，派单查询即 k 环集合匹配；供需比在同一把秤上计算——这正是 H3 的出生场景（Uber 的 surge 定价），滴滴们沿用至今。若用 Geohash：形状忽方忽长，供需区域的“大小”不可比；若用瓦片：面积失匀会让高纬城市的“3 公里”名存实亡——莫斯科的司机第一个不服。</p>
 
 <h3>判例三 · 城市热力图</h3>
-<p><strong>案情</strong>：把千万级行为点聚合为城市密度图，按色彩渲染在前端底图上。<strong>判决</strong>：<strong>双匠人</strong>。聚合层用 <span class="t-h3">H3</span>（格子面积可比，密度才有物理意义——用瓦片聚合，格陵兰看起来永远比非洲“热闹”）；渲染层把 H3 格心转瓦片坐标上色，或直接绘制六边形多边形。<strong>要点</strong>：统计与渲染是两位雇主，别强迫一位匠人伺候两主。</p>
+<p><strong>案情</strong>：把千万级行为点聚合为城市密度图，按色彩渲染在前端底图上。<strong>判决</strong>：<strong>双匠人</strong>。聚合层用 <span class="t-h3">H3</span>（格子面积可比，密度才有物理意义——用瓦片聚合，格陵兰看起来永远比非洲“热闹”）；渲染层把 H3 格心转瓦片坐标上色，或直接绘制六边形多边形。<strong>要点</strong>：统计与渲染是两位雇主，勿使一位匠人一身兼任两役。</p>
 
 <h3>判例四 · 位置短链与缓存键</h3>
-<p><strong>案情</strong>：把当前位置变成可读可传的短码；或给“某地某类请求”做缓存键去重。<strong>判决</strong>：<span class="t-geo">Geohash</span>。字符串天然进 URL、进日志、进 Redis 键；前缀匹配即分级缓存（<code class="inl">wx4g</code> 全城共享、<code class="inl">wx4g0b</code> 街区独立）。<strong>红线</strong>：只作键与桶，不作邻域查询——判例五会看到翻脸的下场。</p>
+<p><strong>案情</strong>：把当前位置变成可读可传的短码；或给“某地某类请求”做缓存键去重。<strong>判决</strong>：<span class="t-geo">Geohash</span>。字符串天然进 URL、进日志、进 Redis 键；前缀匹配即分级缓存（<code class="inl">wx4g</code> 全城共享、<code class="inl">wx4g0b</code> 街区独立）。<strong>红线</strong>：只作键与桶，不作邻域查询——判例五将以实测示其后果。</p>
 
 <h3>判例五 · 附近的人 / 附近的店（半径查询）</h3>
 <p><strong>案情</strong>：LBS 经典需求，找半径 R 内的对象。<strong>判决</strong>：<span class="t-h3">H3</span> 为主。k 环覆盖半径，格心距离精筛，两层即收敛。Geohash 的九宫格补丁也能用，但代价清单长：边界两侧前缀全异（日界线事故，第七讲复现）、格子 2:1 长宽让“九宫格”实际覆盖一个矩形而非方形、极地直接失效。瓦片方案则连“同一层面积可比”都保证不了——查出来的“附近”，纬度越高越缩水。</p>
 
 <h3>判例六 · 全球物流 / 极地作业</h3>
-<p><strong>案情</strong>：航线规划、极地科考、全球船舶追踪。<strong>判决</strong>：<span class="t-h3">H3</span>。瓦片在 ±85° 截断（北极圈内直接缺席），Geohash 的经度位在极地物理塌缩；H3 是三者中唯一“全球同秤”的方案。十二只五边形都尽量待在海里，船舶追踪恰好主要在海上——巧合得体面。</p>
+<p><strong>案情</strong>：航线规划、极地科考、全球船舶追踪。<strong>判决</strong>：<span class="t-h3">H3</span>。瓦片在 ±85° 截断（北极圈内直接缺席），Geohash 的经度位在极地物理塌缩；H3 是三者中唯一“全球同秤”的方案。十二只五边形尽量安排在海洋，而船舶追踪的主战场恰在海上——也算一桩相宜的巧合。</p>
 
 <h2><span class="sn">§ 6.4</span>混合架构：三位匠人同场</h2>
 
@@ -165,15 +165,15 @@ import Figure from '../../components/Figure.astro';
 
 <ul class="plain">
   <li><strong>用 Geohash 前缀当邻域</strong>：<code class="inl">wx4g08</code> 与 <code class="inl">wx4g0b</code> 相邻，但同前缀的格子可以在对角线两端。前缀管包含，不管相邻——两码事。</li>
-  <li><strong>用瓦片做跨纬度统计</strong>：z12 瓦片在新加坡和莫斯科的面积差 1.6 倍起——统计先输在起跑线。</li>
+  <li><strong>用瓦片做跨纬度统计</strong>：z12 瓦片在新加坡和莫斯科的面积差 1.6 倍起——统计先天失准。</li>
   <li><strong>用 H3 当底图网格</strong>：六边形与像素方阵不合榫，强行渲染只会把“等距”的美德换成满屏锯齿。</li>
-  <li><strong>一家格网打天下</strong>：让眼睛用 H3、让索引用瓦片，都是拿匠人的短板当长板使——第一讲三难困境图就是体检报告。</li>
+  <li><strong>以一种格网包揽全部需求</strong>：让眼睛用 H3、让索引用瓦片，都是拿匠人的短板当长板使——第一讲三难困境图即是诊断书。</li>
   <li><strong>把格心当真实位置</strong>：格子是量化的产物，格心是量化的残差（第一讲 § 1.3）。显示车辆位置用原始坐标，统计用格子——混用的产品会把整条街的车都画到河中央。</li>
 </ul>
 
 <section class="recap">
   <h2><span class="sn">∎</span>本讲小结</h2>
-  <p>选型第一律：先断句，问题的主语是眼睛、索引还是计数器；第二律：检查极地与边界这两个“体检项”。六个判例给出默认裁决：底图瓦片、派单与半径查询 H3、键与去重 Geohash、热力图双匠人、全球业务 H3。成熟系统三位匠人同场，量化在写入时一次完成。反模式的共同根源：让匠人干雇主的活。</p>
+  <p>选型第一律：先断句，问题的主语是眼睛、索引还是计数器；第二律：检查极地与边界这两个“诊断项”。六个判例给出默认裁决：底图瓦片、派单与半径查询 H3、键与去重 Geohash、热力图双匠人、全球业务 H3。成熟系统三位匠人同场，量化在写入时一次完成。反模式的共同根源：职责错配——匠人承担了雇主的职能。</p>
 </section>
 
 <section class="exercises">
