@@ -36,10 +36,19 @@ src/
 
 ```bash
 npm install
-npm run dev       # 开发预览
-npm run build     # 产出 dist/
-npm run preview   # 预览构建产物
+npm run dev            # 开发预览（默认端口 4321）
 ```
+
+推荐用 just：
+
+```bash
+just dev        # 开发模式（热更新，端口 4322）
+just preview    # 构建 + 本地预览（端口 4322，产物与线上完全一致）
+just deploy "提交说明"   # 验收通过后推送上线（CI 自动部署）
+```
+
+**工作流约定**：修改内容后先 `just preview` 本地验收，地址
+`http://localhost:4322/grid-lectures/`；确认通过后再 `just deploy` 上线。
 
 ## 数字核验
 
