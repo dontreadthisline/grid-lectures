@@ -92,7 +92,9 @@ import Tex from '../../components/Tex.astro';
   <p>第 <code class="inl">z</code> 层共 <code class="inl">4^z</code> 格，每格 <code class="inl">256 × 256</code> 像素。坐标公式只有两行：</p>
   <p class="fml"><Tex tex="x = \\left\\lfloor \\dfrac{\\mathrm{lon} + 180^{\\circ}}{360^{\\circ}} \\cdot 2^{z} \\right\\rfloor \\qquad
      y = \\left\\lfloor \\dfrac{1 - \\ln(\\tan\\varphi + \\sec\\varphi)/\\pi}{2} \\cdot 2^{z} \\right\\rfloor" display /></p>
-  <p class="why">y 公式就是墨卡托公式本身：y 轴是 <code class="inl">ln(tan(π/4 + φ/2))</code> 的线性重排。投影、切分、编号，三件事在这里拧成一股——往后 Geohash 与 H3 都做不到这么整齐。</p>
+  <p>两个公式中间的计算结果是浮点数，外层的 <Tex tex="\\lfloor\\;\\rfloor" /> 表示向下取整——<strong>取整这一步就是量化</strong>（见第一讲 § 1.3）：连续的经纬度被归入某个格子，格号就是这个格子的整数编号。北京代入后算得 <Tex tex="x = 3372.6" />、<Tex tex="y = 1552.1" />，取整即 <Tex tex="(3372,\\;1552)" />。</p>
+  <p>两行的含义不同，这一点容易被误读。<strong>x 方向是经度的等比划分</strong>：第 z 层把 360° 经度均分为 <Tex tex="2^{z}" /> 份，每张瓦片的经度跨度恒为 <Tex tex="360^{\\circ}/2^{z}" />。<strong>y 方向不是纬度的等比划分</strong>：纬度先经墨卡托变换 <Tex tex="\\varphi \\mapsto \\ln(\\tan\\varphi + \\sec\\varphi)" />，再对变换后的值做等比划分。如果直接按纬度等比切，由于墨卡托把高纬拉长（§ 2.2），同一层瓦片在图上会变成中间窄、两头宽，行与行无法对齐成规则网格；先变换再等比，同层每张瓦片在图上才是同样大小的正方形。代价已经算过：地面的实际覆盖随纬度缩小。</p>
+  <p class="why">y 公式就是墨卡托公式本身：y 轴是 <code class="inl">ln(tan φ + sec φ)</code> 的线性重排。投影、切分、编号，三件事在这里合成一步——后面 Geohash 与 H3 都做不到这么整齐。</p>
 </div>
 
 <p>北京 (<code class="inl">39.9042, 116.4074</code>) 落在哪些瓦片上？代入公式即得。这里列出几个常用层级，第七讲会重新计算，你可以现在就验证：</p>
