@@ -4,6 +4,7 @@ import ChapHead from '../../components/ChapHead.astro';
 import Figure from '../../components/Figure.astro';
 import Code from '../../components/Code.astro';
 import Tex from '../../components/Tex.astro';
+import 'maplibre-gl/dist/maplibre-gl.css';
 
 // 生成 Z 曲线 path（Morton 序）
 function zpath(order: number): string {
@@ -31,7 +32,7 @@ const z1 = zpath(1), z2 = zpath(2), z3 = zpath(3);
     '本讲结束时，你应当能手工完成一次 Geohash 编码，并指出它的三个问题分别出在哪里。'
   ]} />
 
-<h2><span class="sn">§ 3.1</span>换一条思路：不切地图，切坐标轴</h2>
+<h2><span class="sn">§ 3.1</span>Geohash 的思路：给坐标编号</h2>
 
 <p class="lead">金字塔方案的前提是<strong>先投影、再切平面</strong>。Geohash 的作者 Gustavo Niemeyer 在 2008 年提出的方案几乎不涉及几何——他只做了一件事：<strong>给每个坐标编一个可排序的编号</strong>。</p>
 
@@ -41,7 +42,7 @@ const z1 = zpath(1), z2 = zpath(2), z3 = zpath(3);
   <p>把这个问题想透的人比 Niemeyer 早半个世纪：1890 年皮亚诺构造出第一条<strong>空间填充曲线</strong>，证明一条连续的线可以穿过正方形里的每一个点；次年希尔伯特给出了更“均匀”的版本。他们的本意是拓扑学的（维数能否这样定义），却在计算机时代被空间索引领域广泛采用。</p>
 </div>
 
-<h2><span class="sn">§ 3.2</span>皮亚诺的遗产：Z 曲线</h2>
+<h2><span class="sn">§ 3.2</span>Z 曲线：用一维顺序逼近二维邻近</h2>
 
 <p>先看这条曲线如何构造。取一个 2×2 的方块，从左上出发，走一个“Z”字——这是 1 阶。2 阶的规则是：把每个方块再分成 2×2，在每个小方块里画一个缩小并旋转的 Z，再把四个 Z 的端点顺次连起来。如此往复，3 阶、4 阶……曲线越来越密，终将穿过平面上的每一个格子中心。</p>
 
@@ -75,7 +76,9 @@ const z1 = zpath(1), z2 = zpath(2), z3 = zpath(3);
 </svg>
 </Figure>
 
-<p>但这条曲线最要紧的既不是形状，也不是“填充”，而是它背后一个<strong>纯位运算</strong>的编号法。把格子的行号 <code class="inl">y</code> 与列号 <code class="inl">x</code> 的二进制位<strong>交错</strong>（interleave），得到一个整数——沿 Z 曲线的次序，就是这个整数的大小次序：</p>
+<p>注意一个设计决策：空间填充曲线家族中，<strong>Hilbert 曲线的邻近保持性优于 Z 序</strong>（相邻的一维索引在空间上更近），但编码复杂度高得多。Geohash 选择了 Z 序——用接缝断裂的代价换编码的极简（纯位交错，几行代码）。这是一个明确的工程权衡，不是技术局限。</p>
+
+<p>回到 Z 序本身。它最要紧的不是形状，也不是“填充”，而是它背后一个<strong>纯位运算</strong>的编号法。把格子的行号 <code class="inl">y</code> 与列号 <code class="inl">x</code> 的二进制位<strong>交错</strong>（interleave），得到一个整数——沿 Z 曲线的次序，就是这个整数的大小次序：</p>
 
 <div class="board">
   <p class="fml">莫顿码 = y₀ x₀ y₁ x₁ y₂ x₂ …（两位两位交错进一个整数）</p>
@@ -83,7 +86,7 @@ const z1 = zpath(1), z2 = zpath(2), z3 = zpath(3);
   <p class="why">Z 曲线就是莫顿码按大小排序后画出来的轨迹。所以“用一维顺序逼近二维邻近”这句口号，落地只是“位交错”四个字——这是它在工程上容易实现的原因。</p>
 </div>
 
-<h2><span class="sn">§ 3.3</span>编码车间：从坐标到字符串</h2>
+<h2><span class="sn">§ 3.3</span>编码过程：交替二分与 Base32</h2>
 
 <p>Geohash 把这套思想直接安在经纬度上，全程只有“二分 + 记录”两个动作。每一步问一个问题：“你在中点的东边还是西边？北边还是南边？”答“是”记 1，答“否”记 0；<strong>经度问一次、纬度问一次，交替进行，从经度开始</strong>：</p>
 
@@ -151,9 +154,9 @@ const z1 = zpath(1), z2 = zpath(2), z3 = zpath(3);
 </svg>
 </Figure>
 
-<h2><span class="sn">§ 3.4</span>前缀的美德</h2>
+<h2><span class="sn">§ 3.4</span>前缀即包含：一维索引直接可用</h2>
 
-<p>位交错与逐位二分的结构，直接带来两个重要性质。</p>
+<p>位交错与逐位二分的结构，带来两个直接可用的性质。</p>
 
 <p><strong>第一件：前缀即包含。</strong>看表 3-1——前 5 个 bit 决定字符 <code class="inl">w</code>，前 10 个 bit 决定 <code class="inl">wx</code>……每个前缀对应的，恰是二分过程中某个中间区间。所以 <code class="inl">wx4g0b</code> 的格子必然整个躺在 <code class="inl">wx4g</code> 的格子里，如同俄罗斯套娃。粗细层级不需要单独设计——它就是字符串长度本身。</p>
 
@@ -162,32 +165,32 @@ const z1 = zpath(1), z2 = zpath(2), z3 = zpath(3);
 <Code lang="sql" code={`SELECT * FROM points WHERE geohash LIKE 'wx4g0%';   -- 取 6 字符格子里的所有点
 ZADD fleet GEO ...                                      -- Redis 有序集合作空间桶`} />
 
-<p>去重、分桶、粗粒度聚合、缓存键——凡是“把海量点归类”的需求，一个字符串字段全部满足。聚合类需求到这里得到了完整支持。</p>
+<p>去重、分桶、粗粒度聚合、缓存键——凡是“把海量点归类”的需求，一个字符串字段全部满足。</p>
 
-<h2><span class="sn">§ 3.5</span>三道裂缝</h2>
+<h2><span class="sn">§ 3.5</span>三个代价</h2>
 
-<p>这个优点有明确代价。一维化带来三个问题，每一个都可以追溯到“位交错”这个根源。</p>
+<p>这个优点有明确代价。一维化带来三个问题，每一个都源于“位交错”这一结构。</p>
 
-<h3>裂缝一：Z 曲线在接缝处失序</h3>
+<h3>问题一：接缝处顺序断裂</h3>
 
 <p>“编号相邻≈空间相邻”在接缝处失手。最锋利的例子在日界线上——两个物理距离约 <strong>220 米</strong>的点（真实计算）：</p>
 
 <div class="board">
   <p class="fml">lon = 179.999°E ⟹ geohash(9) = xbpbpbp20<br/>lon = 179.999°W ⟹ geohash(9) = 80000008p</p>
   <p>两串字符从头到尾没有一位相同。按字典序，它们的距离远得像天南地北；按物理，一步就能跨过去。这就是第一讲思考题 2 的实证：<strong>任何一维折叠必然撕裂某些邻接关系</strong>——Z 曲线把撕裂集中到了接缝上。</p>
-  <p class="why">工程补救是“查邻居表”：任何 geohash 的东、西、南、北邻格可以由位运算推算（编码内建的规则），附近查询时取出 3×3 九宫格再合并。裂缝被补丁盖住，但补丁的代价在裂缝二、三里等着。</p>
+  <p class="why">工程补救是“查邻居表”：任何 geohash 的东、西、南、北邻格可以由位运算推算（编码内建的规则），附近查询时取出 3×3 九宫格再合并。这个补救有效，但问题二、问题三依然存在。</p>
 </div>
 
-<h3>裂缝二：形状的振荡</h3>
+<h3>问题二：格子形状交替变化</h3>
 
 <p>§ 3.3 已见：奇数字符方、偶数字符横。同为“6 字符精度”，格子的长宽比 2:1；做邻域统计时，横向的“一格”与纵向的“一格”根本不是同一把尺。<span class="t-tile">瓦片</span>至少在同一层级内形状一致，Geohash 连这一点也放弃了——均匀性角上，它比瓦片还退一步。</p>
 
-<h3>裂缝三：极地的塌缩</h3>
+<h3>问题三：高纬横向收缩</h3>
 
 <p>经度 bit 均匀地切分 360°，但纬线圈的物理长度随纬度按 <code class="inl">cos φ</code> 收缩。赤道处 11.25° 的格子宽约 1250 km；纬度 80° 处，同样 11.25° 只剩约 217 km。到极点附近，格子退化成又高又窄的冰缝——bit 精度一分不少，物理精度名存实亡。北极圈做不了半径查询的桶，这是结构性的，不是调参能救的。</p>
 
-<Figure no="3-3" caption="三道裂缝的地图。日界线两侧编码全异（裂缝一）；同一长度格子忽方忽长（裂缝二）；高纬格子横向塌缩（裂缝三）。朱砂为 Geohash 的世界，越往极地，格子越失真。">
-<svg viewBox="0 0 660 240" role="img" aria-label="Geohash 三道裂缝示意图">
+<Figure no="3-3" caption="三个问题的分布。日界线两侧编码全异（问题一）；同一长度格子形状交替（问题二）；高纬格子横向收缩（问题三）。朱砂为 Geohash 的格子，纬度越高失真越明显。">
+<svg viewBox="0 0 660 240" role="img" aria-label="Geohash 三个问题分布示意">
   <!-- 世界等距圆柱轮廓 -->
   <rect x="30" y="40" width="600" height="170" fill="#fcf9f0" stroke="#b7ab8a" stroke-width="1.4"/>
   <!-- 经纬线 -->
@@ -224,21 +227,36 @@ ZADD fleet GEO ...                                      -- Redis 有序集合作
 </svg>
 </Figure>
 
-<h2><span class="sn">§ 3.6</span>交互演示：编码过程</h2>
+<h2><span class="sn">§ 3.6</span>交互演示：真实底图上的 Geohash 格子</h2>
 
-<p>下面的演示重现表 3-1 的计算过程。点击左侧地图上的任意一点，可以看到 30 次二分中每次比较中点的结果：bit 逐位确定，Base32 字符逐个生成。右侧滑杆控制编码长度，观察格子如何随前缀增长逐层缩小。</p>
+<p>下面的演示以<strong>编码本身</strong>为中心：底图与第 2.4 节同源（OpenFreeMap），细线为当前精度的 Geohash 格网；<strong>嵌套矩形是北京格的前缀链</strong>——从 1 个字符到当前精度逐层套窄，每层标注该精度的 geohash 码（w → wx → wx4 → …），前缀每加一位，格子缩小约 32 倍——这就是“前缀即包含”的直观形态。拖动滑杆增加精度（嵌套链随之延长），<strong>点击地图任意位置</strong>查看该点逐位二分的完整编码过程；朱砂格为点击点（或北京）当前精度所在格。坐标轴为当前精度的格子边界。</p>
 
 <div class="demo" id="gh-demo">
   <div class="stage">
-    <svg viewBox="0 0 720 300" id="ghmap" style="max-width:640px;margin:0 auto;display:block;cursor:crosshair" role="img" aria-label="世界地图，点击任意位置计算 Geohash"></svg>
-    <div class="ctl">
-      <label>前缀长度 = <span class="val" id="gp-val">6</span> 字符</label>
-      <input type="range" id="gp" min="1" max="10" value="6" />
+    <div class="ctl" style="margin-bottom:44px;">
+      <label>精度 <span class="val" id="gp-val">4</span> 字符</label>
+      <input type="range" id="gp" min="1" max="4" value="4" style="max-width:520px;" />
     </div>
-    <svg viewBox="0 0 720 90" id="ghbits" style="max-width:640px;margin:0 auto;display:block" role="img" aria-label="位交错示意"></svg>
+    <div style="display:flex;max-width:940px;margin:0 auto;">
+      <div id="yaxis" style="width:64px;flex:none;position:relative;">
+        <div id="yaxisTicks" style="position:absolute;top:48px;left:0;right:0;bottom:0;"></div>
+        <div style="position:absolute;top:48px;right:0;bottom:14px;width:1.4px;background:#6b6150;"></div>
+        <div style="position:absolute;right:-4px;bottom:6px;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:7px solid #6b6150;"></div>
+        <div style="position:absolute;right:8px;bottom:-4px;font:12px ui-monospace,Menlo,monospace;color:#6b6150;">纬度</div>
+      </div>
+      <div style="flex:1;min-width:0;">
+        <div id="xaxis" style="height:48px;position:relative;margin-left:8px;">
+          <div id="xaxisTicks" style="position:absolute;left:0;right:36px;bottom:10px;top:0;"></div>
+          <div style="position:absolute;bottom:10px;left:0;right:28px;height:1.4px;background:#6b6150;"></div>
+          <div style="position:absolute;right:20px;bottom:6px;width:0;height:0;border-top:4px solid transparent;border-bottom:4px solid transparent;border-left:7px solid #6b6150;"></div>
+          <div style="position:absolute;right:-2px;bottom:16px;font:12px ui-monospace,Menlo,monospace;color:#6b6150;">经度</div>
+        </div>
+        <div id="ghmap" style="height:470px;border:1px solid var(--line-strong);margin-left:8px;overflow:hidden;"></div>
+      </div>
+    </div>
   </div>
-  <div class="console" id="ghout"></div>
-  <div class="hint">点击地图任意位置。上排为经度位（中点以东取 1），下排为纬度位（中点以北取 1），每 5 位组成一个字符。</div>
+  <div class="console" id="ghout" style="line-height:1.9;"></div>
+  <div class="hint">点击地图任意位置查看该点的编码过程；拖动滑杆延长前缀嵌套链（底图来自 OpenFreeMap，需要网络）。精度 1 字符时格子约 5000 km，4 字符时约 39 km × 20 km；格网随缩放铺满整个视口。</div>
 </div>
 
 <section class="recap">
@@ -256,106 +274,252 @@ ZADD fleet GEO ...                                      -- Redis 有序集合作
 </Book>
 
 <script>
-  const B32 = "0123456789bcdefghjkmnpqrstuvwxyz";
-  function geohashBits(lat: number, lon: number, total: number): { bits: number[]; latR: number[]; lonR: number[] } {
+  // ---- MapLibre + OpenFreeMap + Geohash 半透明蒙层 ----
+  import maplibregl from 'maplibre-gl';
+
+  const B32 = '0123456789bcdefghjkmnpqrstuvwxyz';
+  const BJ = { lat: 39.9042, lon: 116.4074 };
+  const pEl = document.getElementById('gp') as HTMLInputElement;
+  const pVal = document.getElementById('gp-val') as HTMLElement;
+  const out = document.getElementById('ghout')!;
+  let prec = 4;
+  let lastPt: { lat: number; lon: number } = { lat: BJ.lat, lon: BJ.lon };
+
+  const map = new maplibregl.Map({
+    container: 'ghmap',
+    style: 'https://tiles.openfreemap.org/styles/liberty',
+    center: [BJ.lon, BJ.lat],
+    zoom: 6,
+    minZoom: 0, maxZoom: 13,
+    renderWorldCopies: false,
+    attributionControl: false,
+  });
+
+  function lonBitsOf(p: number): number { return Math.floor((5 * p + 1) / 2); }
+  function cellSize(p: number): [number, number] {
+    return [360 / Math.pow(2, lonBitsOf(p)), 180 / Math.pow(2, 5 * p - lonBitsOf(p))];
+  }
+  function encodeBits(lat: number, lon: number, p: number) {
     let latLo = -90, latHi = 90, lonLo = -180, lonHi = 180;
-    const bits: number[] = [], latR: number[] = [], lonR: number[] = [];
+    const bits: number[] = []; const src: ('lon' | 'lat')[] = [];
     let even = true;
-    for (let i = 0; i < total; i++) {
+    while (bits.length < 5 * p) {
       if (even) {
         const mid = (lonLo + lonHi) / 2;
-        const b = lon >= mid ? 1 : 0;
-        if (b) lonLo = mid; else lonHi = mid;
-        bits.push(b); lonR.push(lonLo, lonHi);
+        if (lon >= mid) { bits.push(1); lonLo = mid; } else { bits.push(0); lonHi = mid; }
+        src.push('lon');
       } else {
         const mid = (latLo + latHi) / 2;
-        const b = lat >= mid ? 1 : 0;
-        if (b) latLo = mid; else latHi = mid;
-        bits.push(b); latR.push(latLo, latHi);
+        if (lat >= mid) { bits.push(1); latLo = mid; } else { bits.push(0); latHi = mid; }
+        src.push('lat');
       }
       even = !even;
     }
-    return { bits, latR, lonR };
+    let s2 = '';
+    for (let i = 0; i < bits.length; i += 5) s2 += B32[parseInt(bits.slice(i, i + 5).join(''), 2)];
+    const lonBits = bits.filter((_, i) => src[i] === 'lon');
+    const latBits = bits.filter((_, i) => src[i] === 'lat');
+    return { s: s2, bits, lonBits, latBits, latLo, latHi, lonLo, lonHi };
   }
-  function bitsToStr(bits: number[]): string {
-    let s = "";
-    for (let i = 0; i < bits.length; i += 5)
-      s += B32[parseInt(bits.slice(i, i + 5).join(""), 2)];
-    return s;
+  function geohash(lat: number, lon: number, p: number): string {
+    return encodeBits(lat, lon, p).s;
   }
-  const map = document.getElementById('ghmap')!;
-  const bitsEl = document.getElementById('ghbits')!;
-  const out = document.getElementById('ghout')!;
-  const pEl = document.getElementById('gp') as HTMLInputElement;
-  const W = 720, H = 220, OY = 34;
-  let cur: { lat: number; lon: number } | null = null;
-
-  function lonX(lon: number) { return (lon + 180) / 360 * (W - 80) + 40; }
-  function latY(lat: number) { return OY + (90 - lat) / 180 * H; }
-
-  function drawMap() {
-    let g = `<rect x="40" y="${OY}" width="${W - 80}" height="${H}" fill="#fcf9f0" stroke="#b7ab8a" stroke-width="1.4"/>`;
-    for (let lon = -150; lon <= 150; lon += 30)
-      g += `<line x1="${lonX(lon)}" y1="${OY}" x2="${lonX(lon)}" y2="${OY + H}" stroke="#e5dcbf"/>`;
-    for (let lat = -60; lat <= 60; lat += 30)
-      g += `<line x1="40" y1="${latY(lat)}" x2="${W - 40}" y2="${latY(lat)}" stroke="#e5dcbf"/>`;
-    g += `<line x1="${lonX(0)}" y1="${OY}" x2="${lonX(0)}" y2="${OY + H}" stroke="#c9bd9c" stroke-dasharray="3 3"/>`;
-    g += `<text x="40" y="26" font-size="10" fill="#98906f" font-family="ui-monospace,Menlo,monospace">180°W</text>`;
-    g += `<text x="${W - 40}" y="26" font-size="10" fill="#98906f" font-family="ui-monospace,Menlo,monospace" text-anchor="end">180°E</text>`;
-    // 北京
-    g += `<circle cx="${lonX(116.4074)}" cy="${latY(39.9042)}" r="4" fill="#2f2a1d"/>`;
-    g += `<text x="${lonX(116.4074) + 8}" y="${latY(39.9042) - 6}" font-size="10.5" fill="#2f2a1d" font-family="ui-monospace,Menlo,monospace">北京</text>`;
-    map.innerHTML = g;
+  function latOfRow(row: number, p: number): number { // row 从北数
+    return 90 - row * cellSize(p)[1];
   }
 
-  function render() {
-    drawMap();
-    if (!cur) { bitsEl.innerHTML = ""; out.innerHTML = "请在地图上点一个点。"; return; }
-    const prec = +pEl.value;
-    const total = prec * 5;
-    const { bits, latR, lonR } = geohashBits(cur.lat, cur.lon, total);
-    const s = bitsToStr(bits);
-    const latLo = latR.length ? latR[latR.length - 2] : -90, latHi = latR.length ? latR[latR.length - 1] : 90;
-    const lonLo = lonR.length ? lonR[lonR.length - 2] : -180, lonHi = lonR.length ? lonR[lonR.length - 1] : 180;
-    // 地图上画格子
-    let g = map.innerHTML;
-    const x0 = lonX(lonLo), x1 = lonX(lonHi), y0 = latY(latHi), y1 = latY(latLo);
-    g += `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="#a63a2a" fill-opacity=".18" stroke="#a63a2a" stroke-width="1.6"/>`;
-    g += `<circle cx="${lonX(cur.lon)}" cy="${latY(cur.lat)}" r="3.5" fill="#a63a2a"/>`;
-    map.innerHTML = g;
-    // bit 双行
-    const cellW = Math.min(26, (W - 80) / total);
-    let lo = "", ln = "";
-    let li = 0, ni = 0;
-    for (let i = 0; i < total; i++) {
-      const x = 40 + i * cellW;
-      const isLon = i % 2 === 0;
-      const on = bits[i] === 1;
-      const box = (bx: number, by: number) =>
-        `<rect x="${bx}" y="${by}" width="${cellW - 3}" height="24" fill="${on ? '#a63a2a' : '#f7f2e6'}" fill-opacity="${on ? .8 : 1}" stroke="#c9bd9c"/>` +
-        `<text x="${bx + (cellW - 3) / 2}" y="${by + 16}" font-size="11" fill="${on ? '#f7f2e6' : '#98906f'}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">${bits[i]}</text>`;
-      if (isLon) { lo += box(x, 10); li++; } else { ln += box(x, 40); ni++; }
-    }
-    bitsEl.innerHTML = `<text x="40" y="8" font-size="9" fill="#7e2b1f" font-family="ui-monospace,Menlo,monospace">经</text>${lo}<text x="40" y="78" font-size="9" fill="#7e2b1f" font-family="ui-monospace,Menlo,monospace">纬</text>${ln}`;
-    // 输出
-    const dLat = (latHi - latLo) * 111.32, dLon = (lonHi - lonLo) * 111.32 * Math.cos(cur.lat * Math.PI / 180);
-    out.innerHTML = `坐标 (lat, lon) = <b>(${cur.lat.toFixed(3)}, ${cur.lon.toFixed(3)})</b> · 取 ${prec} 字符<br/>` +
-      `geohash = <b style="color:#a63a2a;font-size:15px">${s}</b>　（bits：${bits.join('')}）<br/>` +
-      `格子：纬 [${latLo.toFixed(4)}, ${latHi.toFixed(4)}] × 经 [${lonLo.toFixed(4)}, ${lonHi.toFixed(4)}]<br/>` +
-      `物理尺寸 ≈ <b>${fmt2(dLon)} × ${fmt2(dLat)}</b>（东西 × 南北）`;
-  }
-  function fmt2(v: number) { return v >= 1 ? v.toFixed(2) : v * 1000 >= 1 ? (v * 1000).toFixed(1) + ' m' : (v * 100).toFixed(1) + ' cm'; }
+  // 北京点 + 标签
+  const dot = document.createElement('div');
+  dot.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16">' +
+    '<circle cx="8" cy="8" r="5.5" fill="#2f2a1d" stroke="#f7f2e6" stroke-width="2"/></svg>';
+  new maplibregl.Marker({ element: dot }).setLngLat([BJ.lon, BJ.lat]).addTo(map);
 
-  map.addEventListener('click', (e) => {
-    const r = map.getBoundingClientRect();
-    const px = (e.clientX - r.left) / r.width * W;
-    const py = (e.clientY - r.top) / r.height * 300;
-    const lon = (px - 40) / (W - 80) * 360 - 180;
-    const lat = 90 - (py - OY) / H * 180;
-    if (lon < -180 || lon > 180 || lat < -90 || lat > 90) return;
-    cur = { lat, lon };
-    render();
+  const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
+  map.on('load', () => {
+    // 视口内当前精度格网（细线，无填充——格子的长宽交替可见）
+    map.addSource('cells', { type: 'geojson', data: EMPTY });
+    map.addLayer({
+      id: 'cell-line', type: 'line', source: 'cells',
+      paint: { 'line-color': '#96640e', 'line-width': 1.4, 'line-opacity': 0.7 },
+    });
+    // 北京格前缀嵌套链（精度 1..p 逐层矩形）
+    map.addSource('nest', { type: 'geojson', data: EMPTY });
+    map.addLayer({
+      id: 'nest-fill', type: 'fill', source: 'nest',
+      paint: { 'fill-color': '#a2721b', 'fill-opacity': ['interpolate', ['linear'], ['get', 'q'], 1, 0.04, 8, 0.15] },
+    });
+    map.addLayer({
+      id: 'nest-line', type: 'line', source: 'nest',
+      paint: { 'line-color': '#7c5712', 'line-width': ['interpolate', ['linear'], ['get', 'q'], 1, 1.2, 8, 2.2], 'line-opacity': 0.9 },
+    });
+    // 点击点/北京的当前精度格（朱砂）
+    map.addSource('focus', { type: 'geojson', data: EMPTY });
+    map.addLayer({
+      id: 'focus-fill', type: 'fill', source: 'focus',
+      paint: { 'fill-color': '#a63a2a', 'fill-opacity': 0.22 },
+    });
+    map.addLayer({
+      id: 'focus-line', type: 'line', source: 'focus',
+      paint: { 'line-color': '#a63a2a', 'line-width': 2 },
+    });
+    rebuild(); updateAxes();
   });
-  pEl.addEventListener('input', render);
-  render();
+
+  // 当前精度的 geohash 码标签（锚定北京点，随视口裁剪）
+  let codeLabel: maplibregl.Marker | null = null;
+  function clearNestLabels() {
+    if (codeLabel) { codeLabel.remove(); codeLabel = null; }
+  }
+  function addNestLabel(code: string) {
+    const el = document.createElement('div');
+    el.textContent = code;
+    el.style.cssText = 'font:12.5px ui-monospace,Menlo,monospace;color:#7e2b1f;background:rgba(252,249,240,.92);border:1px solid #d9b3aa;padding:1px 6px;white-space:nowrap;';
+    codeLabel = new maplibregl.Marker({ element: el, anchor: 'bottom-left', offset: [8, -6] })
+      .setLngLat([BJ.lon, BJ.lat]).addTo(map);
+  }
+
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  function schedule() { // 精度切换：重建格网 + 轴
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => { rebuild(); updateAxes(); }, 120);
+  }
+  let axisTimer: ReturnType<typeof setTimeout> | null = null;
+  function scheduleAxes() { // 平移/缩放：只更新轴（格网为世界坐标，自动跟随）
+    if (axisTimer) clearTimeout(axisTimer);
+    axisTimer = setTimeout(updateAxes, 100);
+  }
+
+  function cellOfAt(lat: number, lon: number, q: number): [number, number, number, number, number, number] {
+    const [lw, lh] = cellSize(q);
+    const cx = Math.floor((lon + 180) / lw), cy = Math.floor((90 - lat) / lh);
+    return [cx * lw - 180, (cx + 1) * lw - 180, 90 - cy * lh, 90 - (cy + 1) * lh, cx, cy];
+  }
+
+  function rebuild() {
+    // 格网：全球固定线（世界坐标）。地图缩放/平移时格网自动跟随渲染，
+    // 无需重建——只有精度切换才重建，保证交互与底图完全同步。
+    const [lonW, latH] = cellSize(prec);
+    const features: GeoJSON.Feature[] = [];
+    for (let L = -180; L < 180; L += lonW) {
+      features.push({
+        type: 'Feature', properties: {},
+        geometry: { type: 'LineString', coordinates: [[L, 85.05], [L, -85.05]] },
+      });
+    }
+    // 横线从 +90 起按格高排布（geohash 真实二分边界），与红框/嵌套链对齐；
+    // 边界值 90 − n·latH 都落在 ±85.05 图幅内（latH ≤ 45）
+    for (let G = 90 - latH; G > -85.05; G -= latH) {
+      features.push({
+        type: 'Feature', properties: {},
+        geometry: { type: 'LineString', coordinates: [[-180, G], [180, G]] },
+      });
+    }
+    (map.getSource('cells') as maplibregl.GeoJSONSource).setData({ type: 'FeatureCollection', features });
+
+    // 北京前缀嵌套链：精度 1..prec 逐层
+    clearNestLabels();
+    const nest: GeoJSON.Feature[] = [];
+    for (let q = 1; q <= prec; q++) {
+      const [w, e, n, so] = cellOfAt(BJ.lat, BJ.lon, q);
+      nest.push({
+        type: 'Feature',
+        properties: { q, code: geohash(BJ.lat, BJ.lon, q) },
+        geometry: { type: 'Polygon', coordinates: [[[w, n], [e, n], [e, so], [w, so], [w, n]]] },
+      });
+      if (q === prec) addNestLabel(geohash(BJ.lat, BJ.lon, q));
+    }
+    (map.getSource('nest') as maplibregl.GeoJSONSource).setData({ type: 'FeatureCollection', nest });
+    showPoint(lastPt.lat, lastPt.lon, false);
+  }
+
+  function setFocus(lat: number, lon: number) {
+    const [w, e, n, so] = cellOfAt(lat, lon, prec);
+    (map.getSource('focus') as maplibregl.GeoJSONSource).setData({
+      type: 'FeatureCollection',
+      features: [{
+        type: 'Feature', properties: {},
+        geometry: { type: 'Polygon', coordinates: [[[w, n], [e, n], [e, so], [w, so], [w, n]]] },
+      }],
+    });
+  }
+
+  function bjChain(): string {
+    const parts: string[] = [];
+    for (let q = 1; q <= prec; q++) parts.push(geohash(BJ.lat, BJ.lon, q));
+    return parts.join(' → ');
+  }
+
+  function showPoint(lat: number, lon: number, clicked: boolean) {
+    lastPt = { lat, lon };
+    setFocus(lat, lon);
+    const r = encodeBits(lat, lon, prec);
+    const [lonW, latH] = cellSize(prec);
+    const kw = lonW * 111.32 * Math.cos(lat * Math.PI / 180), kh = latH * 110.57;
+    const fmtKm = (v: number) => v >= 1 ? v.toFixed(2) + ' km' : (v * 1000).toFixed(0) + ' m';
+    out.innerHTML =
+      '北京前缀链（精度 1 → ' + prec + '）：<b style="color:#7c5712">' + bjChain() + '</b>　·　前缀每加一位，格子缩小约 32 倍<br/>' +
+      (clicked ? '<b>点击点</b>' : '<b>北京</b>') + ' (lat, lon) = <b>(' + lat.toFixed(4) + ', ' + lon.toFixed(4) + ')</b> · 精度 ' + prec + ' 字符<br/>' +
+      '经度位 ' + r.lonBits.join('') + '<br/>' +
+      '纬度位 ' + r.latBits.join('') + '<br/>' +
+      'bit 流（5 位一组）：<b style="color:#a63a2a;font-size:14px">' + r.s.replace(/(.{1})/g, '$1 ').trim() + '</b>　→　geohash = <b style="color:#a63a2a;font-size:15px">' + r.s + '</b><br/>' +
+      '格子：纬 [' + r.latLo.toFixed(4) + ', ' + r.latHi.toFixed(4) + '] × 经 [' + r.lonLo.toFixed(4) + ', ' + r.lonHi.toFixed(4) + '] ≈ ' + fmtKm(kw) + ' × ' + fmtKm(kh);
+  }
+
+  // ---- 动态坐标轴：当前精度的格子边界 ----
+  const xticks = document.getElementById('xaxisTicks')!;
+  const yticks = document.getElementById('yaxisTicks')!;
+  function updateAxes() {
+    xticks.innerHTML = '';
+    yticks.innerHTML = '';
+    const [lonW, latH] = cellSize(prec);
+    const cw = (map.getContainer() as HTMLElement).clientWidth || 860;
+    const ch = (map.getContainer() as HTMLElement).clientHeight || 470;
+    const cl = map.getCenter().lng;
+    const b = map.getBounds();
+    // 经度边界（步长按视口经度跨度自适应，目标约 12 个标签）
+    const lonSpan = Math.max(0.0001, b.getEast() - b.getWest());
+    const lonStep = lonW * Math.pow(2, Math.ceil(Math.log2(Math.max(1, lonSpan / lonW / 12))));
+    const i0 = Math.ceil((b.getWest() + 180) / lonStep);
+    const i1 = Math.floor((b.getEast() + 180) / lonStep);
+    const dec = Math.max(0, Math.min(4, Math.ceil(-Math.log10(lonStep))));
+    for (let i = i0; i <= i1; i++) {
+      const L = i * lonStep - 180;
+      const px = map.project([L, 0]).x;
+      if (px < -40 || px > cw + 40) continue;
+      const t = document.createElement('div');
+      t.textContent = L.toFixed(dec) + '°';
+      t.style.cssText = 'position:absolute;left:' + (px + 1) + 'px;top:8px;font:10px ui-monospace,Menlo,monospace;color:#98906f;';
+      xticks.appendChild(t);
+    }
+    // 纬度边界（同理按视口纬度跨度）
+    const latSpan = Math.max(0.0001, b.getNorth() - b.getSouth());
+    const latStep = latH * Math.pow(2, Math.ceil(Math.log2(Math.max(1, latSpan / latH / 10))));
+    const j0 = Math.ceil((90 - b.getNorth()) / latStep);
+    const j1 = Math.floor((90 - b.getSouth()) / latStep);
+    const dec2 = Math.max(0, Math.min(4, Math.ceil(-Math.log10(latStep))));
+    for (let j = j0; j <= j1; j++) {
+      const lat = 90 - j * latStep;
+      const py = map.project([cl, lat]).y;
+      if (py < -20 || py > ch + 20) continue;
+      const t = document.createElement('div');
+      t.textContent = lat.toFixed(dec2) + '°';
+      t.style.cssText = 'position:absolute;top:' + (py + 2) + 'px;left:2px;font:10px ui-monospace,Menlo,monospace;color:#98906f;';
+      yticks.appendChild(t);
+    }
+  }
+
+  pEl.addEventListener('input', () => {
+    const np = +pEl.value;
+    if (np === prec) return;
+    prec = np; pVal.textContent = String(prec);
+    // 精度变化时按格子大小调视野
+    const targetZoom = prec === 1 ? 1 : prec === 2 ? 2.5 : prec === 3 ? 4 : 6;
+    map.flyTo({ zoom: targetZoom, center: [BJ.lon, BJ.lat], duration: 500 });
+    schedule();
+  });
+  map.on('click', (e: maplibregl.MapMouseEvent) => {
+    showPoint(e.lngLat.lat, e.lngLat.lng, true);
+  });
+  map.on('move', scheduleAxes);
+  map.on('zoom', scheduleAxes);
 </script>
