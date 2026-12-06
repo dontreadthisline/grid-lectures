@@ -69,17 +69,17 @@ WHERE lat BETWEEN 39.8953 AND 39.9131
 
 <Figure no="1-1" caption="量化的三个自由度。瓦片、Geohash、H3 各自在三根轴上取了不同的值，于是长成了三种截然不同的生物。">
 <svg viewBox="0 0 660 250" role="img" aria-label="三个设计自由度坐标图">
+  <defs>
+    <marker id="ar1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L8 4 L0 8 z" fill="#98906f"/>
+    </marker>
+  </defs>
   <!-- 三根轴 -->
   <g stroke="#98906f" stroke-width="1.4" fill="none">
     <line x1="120" y1="210" x2="560" y2="210" marker-end="url(#ar1)"/>
     <line x1="120" y1="210" x2="120" y2="30" marker-end="url(#ar1)"/>
     <line x1="120" y1="210" x2="30" y2="96" marker-end="url(#ar1)"/>
   </g>
-  <defs>
-    <marker id="ar1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
-      <path d="M0 0 L8 4 L0 8 z" fill="#98906f"/>
-    </marker>
-  </defs>
   <g font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="14" fill="#2f2a1d">
     <text x="540" y="236">形状</text>
     <text x="130" y="44">剖分方式</text>

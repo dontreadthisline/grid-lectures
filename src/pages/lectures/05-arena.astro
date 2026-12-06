@@ -2,6 +2,22 @@
 import Book from '../../layouts/Book.astro';
 import ChapHead from '../../components/ChapHead.astro';
 import Figure from '../../components/Figure.astro';
+
+// 图 5-1 的 H3 六边形网格（轴向坐标，中心 (100,100)，半径 26）
+function hexPts51(cx: number, cy: number, s: number): string {
+  const pts: string[] = [];
+  for (let i = 0; i < 6; i++) {
+    const a = Math.PI / 180 * (60 * i - 30);
+    pts.push(`${(cx + s * Math.cos(a)).toFixed(1)},${(cy + s * Math.sin(a)).toFixed(1)}`);
+  }
+  return pts.join(' ');
+}
+const h3Grid51: { x: number; y: number; center: boolean }[] = [];
+for (let q = -2; q <= 2; q++) for (let r = -2; r <= 2; r++) {
+  const x = 100 + 26 * Math.sqrt(3) * (q + r / 2);
+  const y = 100 + 26 * 1.5 * r;
+  if (x > -25 && x < 225 && y > -25 && y < 225) h3Grid51.push({ x, y, center: q === 0 && r === 0 });
+}
 ---
 <Book crumb="三方对比" slug="05-arena" title="三方对比">
 <ChapHead
@@ -63,17 +79,10 @@ import Figure from '../../components/Figure.astro';
   <!-- h3 -->
   <g transform="translate(452,24)">
     <use href="#street-scene"/>
-    <g stroke="#2f6b52" stroke-width="1.4" fill="#2f6b52" fill-opacity=".12">
-      <path d="M 100 8 L 141 32 L 141 79 L 100 103 L 59 79 L 59 32 Z" fill-opacity=".28"/>
-      <path d="M 141 -16 L 182 8 L 182 55 L 141 79 L 100 55 L 100 8 Z"/>
-      <path d="M 59 -16 L 100 8 L 100 55 L 59 79 L 18 55 L 18 8 Z"/>
-      <path d="M 182 32 L 223 56 L 223 103 L 182 127 L 141 103 L 141 56 Z"/>
-      <path d="M 18 32 L 59 56 L 59 103 L 18 127 L -23 103 L -23 56 Z"/>
-      <path d="M 141 79 L 182 103 L 182 150 L 141 174 L 100 150 L 100 103 Z"/>
-      <path d="M 59 79 L 100 103 L 100 150 L 59 174 L 18 150 L 18 103 Z"/>
-      <path d="M 100 103 L 141 127 L 141 174 L 100 198 L 59 174 L 59 127 Z" fill-opacity=".2"/>
-      <path d="M 182 127 L 223 151 L 223 198 L 182 222 L 141 198 L 141 151 Z" transform="translate(0,-24)"/>
-      <path d="M 18 127 L 59 151 L 59 198 L 18 222 L -23 198 L -23 151 Z" transform="translate(0,-24)"/>
+    <g stroke="#2f6b52" stroke-width="1.4">
+      {h3Grid51.map(h => (
+        <polygon points={hexPts51(h.x, h.y, 26)} fill="#2f6b52" fill-opacity={h.center ? .28 : .12}/>
+      ))}
     </g>
   </g>
   <g font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="15" text-anchor="middle">
