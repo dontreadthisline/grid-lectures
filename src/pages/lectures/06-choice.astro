@@ -5,7 +5,7 @@ import Figure from '../../components/Figure.astro';
 ---
 <Book crumb="选型讲义" slug="06-choice" title="选型讲义">
 <ChapHead
-  medal="六" latin="DE ELECTV" title="选型讲义：决策树与典型场景"
+  medal="七" latin="DE ELECTV" title="选型讲义：决策树与典型场景"
   epigraph="如无必要，勿增实体；如有必要，一个也不能省。"
   cite="奥卡姆的威廉"
   guides={[
@@ -13,22 +13,22 @@ import Figure from '../../components/Figure.astro';
     '本讲给出一张决策树、六个典型场景、一份反模式清单。场景比结论重要：以后遇到新需求，先找相似的场景做类比，而不是套表格。'
   ]} />
 
-<h2><span class="sn">§ 6.1</span>第一问：需求类型</h2>
+<h2><span class="sn">§ 7.1</span>第一问：需求类型</h2>
 
 <p class="lead">到这里，选型只剩一个动作——<strong>判断需求类型</strong>。空间系统的需求无非三类：</p>
 
 <ul class="plain">
   <li><strong>渲染</strong>（“显示地图 / 显示这附近的样子”）→ 用<span class="t-tile">瓦片</span>；</li>
-  <li><strong>查询</strong>（“找出附近一公里所有 X / 比较两块区域”）→ 用<span class="t-h3">H3</span>；</li>
+  <li><strong>查询</strong>（“找出附近一公里所有 X / 比较两块区域”）→ 用<span class="t-h3">H3</span>；若“附近”是任意形状的多边形、或后端是键值存储 → 用<span class="t-s2">S2</span>；</li>
   <li><strong>聚合</strong>（“把点归类 / 去重 / 做键”）→ 用<span class="t-geo">Geohash</span>；如果归类后还要比较面积，用<span class="t-h3">H3</span>。</li>
 </ul>
 
 <p>需求类型判断清楚，八成的选型争论就可以结束。剩下两成，靠两个附加问题：业务范围<strong>是否包括极地</strong>（包括则 Geohash 不适用，瓦片有缺口）；编码<strong>是否要进 URL / 消息 / 日志</strong>（要则 Geohash 的字符串形式更合适）。</p>
 
-<h2><span class="sn">§ 6.2</span>决策树</h2>
+<h2><span class="sn">§ 7.2</span>决策树</h2>
 
-<Figure no="6-1" caption="空间格网选型决策树。菱形为提问，圆角框为裁决；凡走到“面积可比”，H3 几乎必然胜出；凡走到“屏幕像素”，瓦片不可替代。">
-<svg viewBox="0 0 660 348" role="img" aria-label="选型决策树">
+<Figure no="7-1" caption="空间格网选型决策树。菱形为提问，圆角框为裁决：走到“屏幕像素”，瓦片不可替代；走到“键与字符串”，Geohash 最顺手；走到“键值存储的区域查询”，立方体（S2）登场；走到“面积可比与邻域”，六边形（H3）胜出。">
+<svg viewBox="0 0 660 352" role="img" aria-label="选型决策树（四方）">
   <defs>
     <marker id="ar6" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
       <path d="M0 0 L8 4 L0 8 z" fill="#6b6150"/>
@@ -38,59 +38,62 @@ import Figure from '../../components/Figure.astro';
   <polygon points="330,24 420,52 330,80 240,52" fill="#f2ecdc" stroke="#6b6150" stroke-width="1.4"/>
   <text x="330" y="50" font-size="13" font-family="'Kaiti SC','STKaiti',KaiTi,serif" text-anchor="middle" fill="#2f2a1d">问题的主语是谁？</text>
   <text x="330" y="68" font-size="10" font-family="ui-monospace,Menlo,monospace" text-anchor="middle" fill="#98906f">先明确需求，再选型</text>
-  <!-- 三分支 -->
+  <!-- 四分支 -->
   <g stroke="#6b6150" stroke-width="1.2" fill="none">
-    <path d="M 330 80 L 330 100 L 110 100 L 110 118" marker-end="url(#ar6)"/>
-    <path d="M 330 80 L 330 118" marker-end="url(#ar6)"/>
-    <path d="M 330 80 L 330 100 L 550 100 L 550 118" marker-end="url(#ar6)"/>
+    <path d="M 330 80 L 330 98 L 90 98 L 90 118" marker-end="url(#ar6)"/>
+    <path d="M 330 80 L 330 98 L 250 98 L 250 118" marker-end="url(#ar6)"/>
+    <path d="M 330 80 L 330 98 L 410 98 L 410 118" marker-end="url(#ar6)"/>
+    <path d="M 330 80 L 330 98 L 570 98 L 570 118" marker-end="url(#ar6)"/>
   </g>
-  <g font-size="10.5" font-family="ui-monospace,Menlo,monospace" fill="#6b6150">
-    <text x="210" y="95" text-anchor="middle">眼睛 · 渲染</text>
-    <text x="330" y="95" text-anchor="end" dx="-8">索引 · 度量</text>
-    <text x="470" y="95" text-anchor="middle">计数器 · 归堆</text>
+  <g font-size="9.5" font-family="ui-monospace,Menlo,monospace" fill="#6b6150" text-anchor="middle">
+    <text x="90" y="92">眼睛 · 渲染</text>
+    <text x="250" y="92">计数器 · 归堆</text>
+    <text x="410" y="92">区域 · 区间</text>
+    <text x="570" y="92">邻域 · 度量</text>
   </g>
-  <!-- 眼睛分支 -->
-  <rect x="30" y="120" width="160" height="46" rx="8" fill="#f0e3c4" stroke="#a2721b" stroke-width="1.6"/>
-  <text x="110" y="141" font-size="14" font-family="'Kaiti SC','STKaiti',KaiTi,serif" text-anchor="middle" fill="#7c5712" font-weight="600">瓦片金字塔</text>
-  <text x="110" y="159" font-size="9.5" font-family="ui-monospace,Menlo,monospace" text-anchor="middle" fill="#98906f">z/x/y + CDN · 天作之合</text>
-  <path d="M 110 166 V 186" stroke="#6b6150" stroke-width="1.2" marker-end="url(#ar6)"/>
-  <text x="110" y="204" font-size="10" font-family="ui-monospace,Menlo,monospace" text-anchor="middle" fill="#6b6150">底图是否到极地？</text>
-  <text x="110" y="222" font-size="9.5" font-family="ui-monospace,Menlo,monospace" text-anchor="middle" fill="#98906f">是 ⟶ 需另配极区投影补丁</text>
-  <!-- 索引分支 -->
-  <polygon points="330,120 424,148 330,176 236,148" fill="#f2ecdc" stroke="#6b6150" stroke-width="1.4"/>
-  <text x="330" y="146" font-size="12.5" font-family="'Kaiti SC','STKaiti',KaiTi,serif" text-anchor="middle" fill="#2f2a1d">要比较面积 /</text>
-  <text x="330" y="164" font-size="12.5" font-family="'Kaiti SC','STKaiti',KaiTi,serif" text-anchor="middle" fill="#2f2a1d">邻域要规整吗？</text>
+  <!-- 四个裁决 -->
+  <rect x="15" y="120" width="150" height="46" rx="8" fill="#f0e3c4" stroke="#a2721b" stroke-width="1.6"/>
+  <text x="90" y="141" font-size="14" font-family="'Kaiti SC','STKaiti',KaiTi,serif" text-anchor="middle" fill="#7c5712" font-weight="600">瓦片金字塔</text>
+  <text x="90" y="159" font-size="9.5" font-family="ui-monospace,Menlo,monospace" text-anchor="middle" fill="#98906f">z/x/y + CDN · 天作之合</text>
+  <rect x="175" y="120" width="150" height="46" rx="8" fill="#f2ddd3" stroke="#a63a2a" stroke-width="1.6"/>
+  <text x="250" y="141" font-size="14" font-family="'Kaiti SC','STKaiti',KaiTi,serif" text-anchor="middle" fill="#7e2b1f" font-weight="600">Geohash</text>
+  <text x="250" y="159" font-size="9.5" font-family="ui-monospace,Menlo,monospace" text-anchor="middle" fill="#98906f">字符串前缀 + B 树</text>
+  <rect x="335" y="120" width="150" height="46" rx="8" fill="#d8e1ee" stroke="#35567f" stroke-width="1.6"/>
+  <text x="410" y="141" font-size="14" font-family="'Kaiti SC','STKaiti',KaiTi,serif" text-anchor="middle" fill="#23395c" font-weight="600">S2</text>
+  <text x="410" y="159" font-size="9.5" font-family="ui-monospace,Menlo,monospace" text-anchor="middle" fill="#98906f">覆盖 + 区间扫描 · KV</text>
+  <rect x="495" y="120" width="150" height="46" rx="8" fill="#d7e4da" stroke="#2f6b52" stroke-width="1.8"/>
+  <text x="570" y="141" font-size="14" font-family="'Kaiti SC','STKaiti',KaiTi,serif" text-anchor="middle" fill="#234f3c" font-weight="600">H3</text>
+  <text x="570" y="159" font-size="9.5" font-family="ui-monospace,Menlo,monospace" text-anchor="middle" fill="#98906f">k-ring + int64 索引列</text>
+  <!-- 各分支的下一问 -->
   <g stroke="#6b6150" stroke-width="1.2" fill="none">
-    <path d="M 236 148 L 200 148 L 200 236" marker-end="url(#ar6)"/>
-    <path d="M 424 148 L 460 148 L 460 236" marker-end="url(#ar6)"/>
+    <path d="M 90 166 V 186" marker-end="url(#ar6)"/>
+    <path d="M 250 166 V 186" marker-end="url(#ar6)"/>
+    <path d="M 410 166 V 186" marker-end="url(#ar6)"/>
+    <path d="M 570 166 V 186" marker-end="url(#ar6)"/>
   </g>
-  <text x="216" y="140" font-size="10" font-family="ui-monospace,Menlo,monospace" fill="#6b6150">是</text>
-  <text x="444" y="140" font-size="10" font-family="ui-monospace,Menlo,monospace" fill="#6b6150">否</text>
-  <rect x="120" y="238" width="160" height="46" rx="8" fill="#d7e4da" stroke="#2f6b52" stroke-width="1.8"/>
-  <text x="200" y="259" font-size="14" font-family="'Kaiti SC','STKaiti',KaiTi,serif" text-anchor="middle" fill="#234f3c" font-weight="600">H3</text>
-  <text x="200" y="277" font-size="9.5" font-family="ui-monospace,Menlo,monospace" text-anchor="middle" fill="#98906f">k-ring + int64 索引列</text>
-  <rect x="380" y="238" width="160" height="46" rx="8" fill="#f2ddd3" stroke="#a63a2a" stroke-width="1.6"/>
-  <text x="460" y="259" font-size="14" font-family="'Kaiti SC','STKaiti',KaiTi,serif" text-anchor="middle" fill="#7e2b1f" font-weight="600">Geohash</text>
-  <text x="460" y="277" font-size="9.5" font-family="ui-monospace,Menlo,monospace" text-anchor="middle" fill="#98906f">九宫格邻居 + B 树</text>
-  <!-- 计数器分支 -->
-  <polygon points="550,120 644,148 550,176 456,148" fill="#f2ecdc" stroke="#6b6150" stroke-width="1.4"/>
-  <text x="550" y="146" font-size="12.5" font-family="'Kaiti SC','STKaiti',KaiTi,serif" text-anchor="middle" fill="#2f2a1d">键要进 URL /</text>
-  <text x="550" y="164" font-size="12.5" font-family="'Kaiti SC','STKaiti',KaiTi,serif" text-anchor="middle" fill="#2f2a1d">日志 / 去重？</text>
-  <g stroke="#6b6150" stroke-width="1.2" fill="none">
-    <path d="M 550 176 V 200 L 460 200 L 460 236" marker-end="url(#ar6)"/>
+  <g font-size="10" font-family="ui-monospace,Menlo,monospace" text-anchor="middle">
+    <text x="90" y="204" fill="#6b6150">底图是否到极地？</text>
+    <text x="90" y="222" fill="#98906f">是 ⟶ 另配极区投影补丁</text>
+    <text x="250" y="204" fill="#6b6150">只作键与桶，不作邻域</text>
+    <text x="250" y="222" fill="#98906f">红线见场景四</text>
+    <text x="410" y="204" fill="#6b6150">区域是否任意形状？</text>
+    <text x="410" y="222" fill="#98906f">矩形即可 ⟶ Geohash 前缀</text>
+    <text x="570" y="204" fill="#6b6150">邻域要规整、面积要可比</text>
+    <text x="570" y="222" fill="#98906f">是 ⟶ 六边形几乎必然</text>
   </g>
-  <text x="560" y="200" font-size="10" font-family="ui-monospace,Menlo,monospace" fill="#6b6150">是</text>
   <!-- 混合提示 -->
   <rect x="240" y="306" width="180" height="34" rx="8" fill="#f7f2e6" stroke="#6b6150" stroke-width="1.2" stroke-dasharray="4 3"/>
-  <text x="330" y="328" font-size="12" font-family="'Kaiti SC','STKaiti',KaiTi,serif" text-anchor="middle" fill="#2f2a1d">一个系统常用三种格网</text>
+  <text x="330" y="328" font-size="12" font-family="'Kaiti SC','STKaiti',KaiTi,serif" text-anchor="middle" fill="#2f2a1d">一个系统常用四种格网</text>
   <g stroke="#98906f" stroke-width="1" fill="none" stroke-dasharray="2 3">
-    <path d="M 200 284 V 306"/>
-    <path d="M 460 284 V 306"/>
+    <path d="M 90 228 C 90 280, 200 290, 246 306"/>
+    <path d="M 250 228 V 306"/>
+    <path d="M 410 228 C 410 280, 380 290, 376 306"/>
+    <path d="M 570 228 C 570 280, 420 290, 386 306"/>
   </g>
 </svg>
 </Figure>
 
-<h2><span class="sn">§ 6.3</span>典型场景</h2>
+<h2><span class="sn">§ 7.3</span>典型场景</h2>
 
 <p>以下六个场景覆盖多数业务。每个场景先描述需求，再给结论和理由——理由比结论更重要。</p>
 
@@ -107,17 +110,17 @@ import Figure from '../../components/Figure.astro';
 <p><strong>需求</strong>：把当前位置变成可读可传的短码；或给“某地某类请求”做缓存键去重。<strong>结论</strong>：<span class="t-geo">Geohash</span>。字符串天然进 URL、进日志、进 Redis 键；前缀匹配即分级缓存（<code class="inl">wx4g</code> 全城共享、<code class="inl">wx4g0b</code> 街区独立）。<strong>红线</strong>：只用作键和分桶，不作邻域查询——场景五用实测数据说明原因。</p>
 
 <h3>场景五 · 附近的人 / 附近的店（半径查询）</h3>
-<p><strong>需求</strong>：LBS 经典需求，找半径 R 内的对象。<strong>结论</strong>：<span class="t-h3">H3</span> 为主。k 环覆盖半径，格心距离精筛，两层即收敛。Geohash 的九宫格方案也能用，但代价很多：边界两侧前缀全异（日界线事故，第七讲复现）、格子 2:1 长宽让“九宫格”实际覆盖一个矩形而非方形、极地直接失效。瓦片方案连“同一层面积可比”都无法保证——查询结果的“附近”，纬度越高实际范围越小。</p>
+<p><strong>需求</strong>：LBS 经典需求，找半径 R 内的对象。<strong>结论</strong>：<span class="t-h3">H3</span> 为主。k 环覆盖半径，格心距离精筛，两层即收敛。Geohash 的九宫格方案也能用，但代价很多：边界两侧前缀全异（日界线事故，第八讲复现）、格子 2:1 长宽让“九宫格”实际覆盖一个矩形而非方形、极地直接失效。瓦片方案连“同一层面积可比”都无法保证——查询结果的“附近”，纬度越高实际范围越小。若后端本就是键值存储（Bigtable / RocksDB 一类），S2 的覆盖（第四讲 § 4.6）是第四条路：圆盖变格集合，逐格区间扫描。</p>
 
 <h3>场景六 · 全球物流 / 极地作业</h3>
-<p><strong>需求</strong>：航线规划、极地科考、全球船舶追踪。<strong>结论</strong>：<span class="t-h3">H3</span>。瓦片在 ±85° 截断（北极圈内直接缺席），Geohash 的经度位在极地物理塌缩；H3 是三者中唯一“全球同秤”的方案。十二个五边形大多位于海洋，而船舶追踪的主要范围恰在海上。</p>
+<p><strong>需求</strong>：航线规划、极地科考、全球船舶追踪。<strong>结论</strong>：<span class="t-h3">H3</span> 与 <span class="t-s2">S2</span> 都堪当——瓦片在 ±85° 截断（北极圈内直接缺席），Geohash 的经度位在极地物理塌缩，这两位先出局。邻域调度（相邻航段、就近港口）用 H3 的 k 环；航线多边形与后台检索用 S2 的覆盖。H3 的十二个五边形大多位于海洋，而船舶追踪的主要范围恰在海上。</p>
 
-<h2><span class="sn">§ 6.4</span>混合架构：三种格网并存</h2>
+<h2><span class="sn">§ 7.4</span>混合架构：四种格网并存</h2>
 
-<p>实际系统中，三种格网通常<strong>各负责一段流程</strong>。以一个典型的“实时位置平台”为例：</p>
+<p>实际系统中，四种格网通常<strong>各负责一段流程</strong>。以一个典型的“实时位置平台”为例：</p>
 
-<Figure no="6-2" caption="实时位置平台的格网分工。上报与索引走 H3（int64 列 + k 环查询）；缓存与去重走 Geohash（前缀键）；出图给眼睛走瓦片（聚合结果转图层）。三种编码共存于同一条数据流，各司其职。">
-<svg viewBox="0 0 660 150" role="img" aria-label="混合架构数据流">
+<Figure no="7-2" caption="实时位置平台的格网分工。上报与索引走 H3（int64 列 + k 环查询）；多边形商圈与键值存储的检索走 S2（覆盖 + 区间扫描）；缓存与去重走 Geohash（前缀键）；出图给眼睛走瓦片（聚合结果转图层）。四种编码共存于同一条数据流，各司其职。">
+<svg viewBox="0 0 660 205" role="img" aria-label="混合架构数据流（四方）">
   <defs>
     <marker id="ar6b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
       <path d="M0 0 L8 4 L0 8 z" fill="#6b6150"/>
@@ -133,6 +136,11 @@ import Figure from '../../components/Figure.astro';
     <text x="245" y="70" fill="#234f3c">h3 int64 列</text>
     <text x="245" y="86" fill="#98906f">k-ring 集合匹配</text>
     <text x="245" y="100" fill="#98906f">面积可比的统计</text>
+    <!-- S2 段（自点流分支） -->
+    <rect x="170" y="118" width="150" height="60" rx="8" fill="#d8e1ee" stroke="#35567f" stroke-width="1.7"/>
+    <text x="245" y="138" fill="#23395c" font-weight="600" font-size="12.5">多边形检索</text>
+    <text x="245" y="154" fill="#23395c">s2 covering 格集合</text>
+    <text x="245" y="170" fill="#98906f">逐格区间扫描 · KV 后端</text>
     <!-- geohash 段 -->
     <rect x="360" y="30" width="140" height="78" rx="8" fill="#f2ddd3" stroke="#a63a2a" stroke-width="1.6"/>
     <text x="430" y="52" fill="#7e2b1f" font-weight="600" font-size="12.5">缓存与去重</text>
@@ -148,19 +156,20 @@ import Figure from '../../components/Figure.astro';
     <!-- 流 -->
     <g stroke="#6b6150" stroke-width="1.4" fill="none">
       <path d="M 130 69 H 166" marker-end="url(#ar6b)"/>
+      <path d="M 130 90 C 150 104, 148 140, 166 148" marker-end="url(#ar6b)"/>
       <path d="M 320 69 H 356" marker-end="url(#ar6b)"/>
       <path d="M 500 69 H 536" marker-end="url(#ar6b)"/>
     </g>
   </g>
   <g font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="12.5" fill="#6b6150" text-anchor="middle">
-    <text x="330" y="138">量化一次，三种编码并存：地块编号（H3）、缓存键（Geohash）、图层坐标（瓦片）</text>
+    <text x="330" y="196">量化一次，四种编码并存：地块编号（H3）、区间行程（S2）、缓存键（Geohash）、图层坐标（瓦片）</text>
   </g>
 </svg>
 </Figure>
 
 <p>注意架构图中最关键的一步：<strong>“上报点流 → H3”的量化发生在写入时</strong>。写入时算一次 int64，之后所有查询都变成集合运算——这正是第一性原理的最终落地：把几何计算转移到编码阶段，运行时只需查表。</p>
 
-<h2><span class="sn">§ 6.5</span>反模式清单</h2>
+<h2><span class="sn">§ 7.5</span>反模式清单</h2>
 
 <ul class="plain">
   <li><strong>用 Geohash 前缀当邻域</strong>：<code class="inl">wx4g08</code> 与 <code class="inl">wx4g0b</code> 相邻，但同前缀的格子可以在对角线两端。前缀管包含，不管相邻——两码事。</li>
@@ -172,12 +181,12 @@ import Figure from '../../components/Figure.astro';
 
 <section class="recap">
   <h2><span class="sn">∎</span>本讲小结</h2>
-  <p>选型第一条：先判断需求类型——渲染、查询还是聚合；第二条：检查极地和边界这两个条件。六个场景给出默认结论：底图用瓦片、派单与半径查询用 H3、键与去重用 Geohash、热力图用两套格网、全球业务用 H3。实际系统中三种格网并存，量化在写入时一次完成。反模式的共同根源是需求与工具的错配。</p>
+  <p>选型第一条：先判断需求类型——渲染、查询还是聚合；第二条：检查极地和边界这两个条件。六个场景给出默认结论：底图用瓦片、派单与半径查询用 H3、键与去重用 Geohash、多边形与键值存储用 S2、热力图用两套格网、全球业务在 H3 与 S2 之间按查询形状取舍。实际系统中四种格网并存，量化在写入时一次完成。反模式的共同根源是需求与工具的错配。</p>
 </section>
 
 <section class="exercises">
   <ol>
-    <li>外卖“配送范围”通常是不规则多边形（沿道路可达性圈定）。三种格网都不直接支持多边形语义，怎么组合使用？<span class="hint">（多边形保留在几何层，格网做写入时粗筛与倒排索引——先集合后几何。）</span></li>
+    <li>外卖“配送范围”通常是不规则多边形（沿道路可达性圈定）。四种格网里谁离“多边形语义”最近？其余的怎么配合使用？<span class="hint">（多边形保留在几何层，格网做写入时粗筛与倒排索引——先集合后几何。）</span></li>
     <li>场景四的缓存键若换成 H3 int64，损失什么、获得什么？<span class="hint">（失去字符串前缀的分级缓存与日志可读性；获得 int64 比较的紧凑与邻居算术。）</span></li>
     <li>你的系统若只服务一个城市（如旧金山，纬度 37.7°），瓦片的面积不均匀是否还是问题？这会改变场景三的结论吗？<span class="hint">（单个城市跨越的纬度范围很窄，墨卡托变形可以忽略——结论要跟着业务范围走，这正是本讲“找相似场景做类比”的含义。）</span></li>
   </ol>

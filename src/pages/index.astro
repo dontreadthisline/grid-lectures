@@ -10,8 +10,8 @@ const pro = lectures.find(l => l.slug === 'prologue')!;
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>铺满地球 · 瓦片、Geohash 与 H3 的格网原理讲义</title>
-  <meta name="description" content="从连续的球面到离散的整数：瓦片金字塔、Geohash 与 H3 六边形索引的第一性原理讲义。渲染、查询、聚合——三类需求，三种格网。" />
+  <title>铺满地球 · 瓦片、Geohash、S2 与 H3 的格网原理讲义</title>
+  <meta name="description" content="从连续的球面到离散的整数：瓦片金字塔、Geohash、H3 六边形与 S2 立方体索引的第一性原理讲义。渲染、查询、聚合——三路需求，四种格网。" />
   <link rel="icon" href={`${B}/favicon.svg`} type="image/svg+xml" />
 </head>
 <body>
@@ -25,11 +25,11 @@ const pro = lectures.find(l => l.slug === 'prologue')!;
 
   <div class="landing">
     <section class="hero">
-      <p class="kicker">SPATIAL GRID SYSTEMS · 七讲 · 图文版</p>
-      <h1>铺满地球<span class="sub-t">瓦片、Geohash 与 H3 的格网原理讲义</span></h1>
+      <p class="kicker">SPATIAL GRID SYSTEMS · 八讲 · 图文版</p>
+      <h1>铺满地球<span class="sub-t">瓦片、Geohash、S2 与 H3 的格网原理讲义</span></h1>
 
-      <!-- 封面纹章：三种格网叠在同一个球上 -->
-      <svg viewBox="0 0 640 300" role="img" aria-label="封面纹章：地球上标注北京位置，正方形、Z 曲线与六边形三种格网" style="max-width:600px;margin:34px auto 0;display:block;">
+      <!-- 封面纹章：四种格网叠在同一个球上 -->
+      <svg viewBox="0 0 640 300" role="img" aria-label="封面纹章：地球上标注北京位置，正方形、Z 曲线、立方体与六边形四种格网" style="max-width:600px;margin:34px auto 0;display:block;">
         <!-- 地球圆盘与经纬细线 -->
         <g stroke="#c9bd9c" stroke-width="1" fill="none">
           <circle cx="320" cy="150" r="128" stroke="#b7ab8a" stroke-width="1.5"/>
@@ -51,6 +51,11 @@ const pro = lectures.find(l => l.slug === 'prologue')!;
               fill="none" stroke="#a63a2a" stroke-width="2.5" stroke-linecap="square"/>
         <g fill="#a63a2a">
           <circle cx="372" cy="96" r="3.5"/><circle cx="456" cy="180" r="3.5"/>
+        </g>
+        <!-- S2：左下立方体 -->
+        <g stroke="#35567f" stroke-width="2" fill="none">
+          <path d="M 238 178 h 36 v 34 h -36 z"/>
+          <path d="M 238 178 l 12 -12 h 36 l -12 12 M 274 178 l 12 -12 v 34 l -12 12 M 274 212 l 12 -12"/>
         </g>
         <!-- H3：下方六边形环 -->
         <g stroke="#2f6b52" stroke-width="2" fill="none">
@@ -120,6 +125,22 @@ const pro = lectures.find(l => l.slug === 'prologue')!;
         <code class="cell-code">wx4g0bm6c408</code>
         <p>把经纬度二进制位交错成一条 Z 曲线，再 Base32 编成一个字符串。前缀即包含，一维 B 树即可索引。它回答的问题是：<em>如何把二维折叠进一维</em>。</p>
       </div>
+      <div class="panel p-s2">
+        <svg viewBox="0 0 220 120" role="img" aria-label="S2 立方体与 Hilbert 曲线">
+          <g stroke="#35567f" stroke-width="1.6" fill="none">
+            <path d="M 62 22 L 152 22 L 152 92 L 62 92 Z"/>
+            <path d="M 62 22 L 92 52 L 92 122 M 152 22 L 182 52 L 182 122 M 62 92 L 92 122 M 152 92 L 182 122" stroke-opacity=".0"/>
+            <path d="M 62 22 L 92 52 M 152 22 L 182 52 M 62 92 L 92 122 M 152 92 L 182 122" stroke-opacity=".55"/>
+            <path d="M 92 122 L 182 122" stroke-opacity=".55"/>
+            <path d="M 70 84 v-18 h18 v-18 h18 v36 h-18 v18 h-36" stroke-width="2.2" stroke="#35567f"/>
+          </g>
+          <circle cx="70" cy="84" r="3.2" fill="#35567f"/>
+        </svg>
+        <h3>S2 立方体</h3>
+        <span class="role">INDEX · 为索引而生</span>
+        <code class="cell-code">L12 · 35f052b</code>
+        <p>把球面套进立方体，每张面折成一条 Hilbert 曲线。一个 64 位整数，区间即包含、覆盖即查询。它回答的问题是：<em>怎么把球面装进一个有序的键</em>。</p>
+      </div>
       <div class="panel p-h3">
         <svg viewBox="0 0 220 120" role="img" aria-label="H3 六边形网格">
           <g stroke="#2f6b52" stroke-width="1.8" fill="none">
@@ -140,11 +161,11 @@ const pro = lectures.find(l => l.slug === 'prologue')!;
 
     <section class="syllabus-block" id="syllabus">
       <h2>全书大纲</h2>
-      <p class="sect-sub">SYLLABVS · 七讲，一条主线</p>
+      <p class="sect-sub">SYLLABVS · 八讲，一条主线</p>
       <a class="lec-row" href={`${B}/lectures/prologue/`}>
         <span class="no">{pro.no}</span>
         <span class="ttl">{pro.title}<span class="sub">{pro.latin}</span></span>
-        <span class="gist">{pro.gist}——为什么值得花七讲的篇幅，比较三种“把地球变成整数”的方法。</span>
+        <span class="gist">{pro.gist}——为什么值得花八讲的篇幅，比较四种“把地球变成整数”的方法。</span>
       </a>
       {body.map(l => (
         <a class="lec-row" href={`${B}/lectures/${l.slug}/`}>
@@ -158,11 +179,11 @@ const pro = lectures.find(l => l.slug === 'prologue')!;
     <section class="howto">
       <h2>读法</h2>
       <p>这本讲义假设你写过数据库应用、用过地图接口，但没有系统思考过“格子”本身。每一讲都从第一性原理出发推导，不依赖死记结论；所有关键数字都在<span style="font-family:var(--kai)">动手课</span>里用代码核验过，可以复算。</p>
-      <p>三色贯穿全书：赭金属于<span class="t-tile">瓦片</span>，朱砂属于<span class="t-geo">Geohash</span>，铜绿属于<span class="t-h3">H3</span>。记住颜色，图就不会看错。</p>
+      <p>四色贯穿全书：赭金属于<span class="t-tile">瓦片</span>，朱砂属于<span class="t-geo">Geohash</span>，铜绿属于<span class="t-h3">H3</span>，靛蓝属于<span class="t-s2">S2</span>。记住颜色，图就不会看错。</p>
     </section>
 
     <footer class="colophon">
-      <p>《铺满地球》空间格网原理讲义 · 依据核实数据写就<br/>Tile Pyramid · Geohash · H3 — Three Ways to Tile a Sphere</p>
+      <p>《铺满地球》空间格网原理讲义 · 依据核实数据写就<br/>Tile Pyramid · Geohash · S2 · H3 — Four Ways to Tile a Sphere</p>
     </footer>
   </div>
 </body>

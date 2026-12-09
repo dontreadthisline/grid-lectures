@@ -3,7 +3,7 @@ import Book from '../../layouts/Book.astro';
 import ChapHead from '../../components/ChapHead.astro';
 import Figure from '../../components/Figure.astro';
 
-// 图 5-1 的 H3 六边形网格（轴向坐标，中心 (100,100)，半径 26）
+// 图 6-1 的 H3 六边形网格（轴向坐标，中心 (100,100)，半径 26）
 function hexPts51(cx: number, cy: number, s: number): string {
   const pts: string[] = [];
   for (let i = 0; i < 6; i++) {
@@ -19,33 +19,34 @@ for (let q = -2; q <= 2; q++) for (let r = -2; r <= 2; r++) {
   if (x > -25 && x < 225 && y > -25 && y < 225) h3Grid51.push({ x, y, center: q === 0 && r === 0 });
 }
 ---
-<Book crumb="三方对比" slug="05-arena" title="三方对比">
+<Book crumb="四方对比" slug="05-arena" title="四方对比">
 <ChapHead
-  medal="五" latin="COMPARATIO" title="三方对比：同一道题的三种解法"
+  medal="六" latin="COMPARATIO" title="四方对比：同一道题的四种解法"
   epigraph="只有在同一道题上比较，差异才从背诵的表格变成可以理解的原因。"
     guides={[
-    '前四讲分别推导了三种格网的结构。本讲用同一道题比较三者：把北京的一个点、一片街区、一个邻域，分别交给三个系统处理，逐项对比。',
+    '前五讲分别推导了四种格网的结构。本讲用同一道题四方对垒：把北京的一个点、一片街区、一个邻域，分别交给四个系统处理，逐项对比。',
     '读完你应当得到的不是“谁最好”，而是“什么问题该用谁”——以及为什么“谁最好”这个问法本身就有问题。'
   ]} />
 
-<h2><span class="sn">§ 5.1</span>对比一：一个点，三个编号</h2>
+<h2><span class="sn">§ 6.1</span>对比一：一个点，四个编号</h2>
 
-<p class="lead">试样还是北京 (<code class="inl">39.9042, 116.4074</code>)。三个系统各给它一个编号。三个编号的信息和侧重点完全不同：</p>
+<p class="lead">试样还是北京 (<code class="inl">39.9042, 116.4074</code>)。四个系统各给它一个编号。四个编号的信息和侧重点完全不同：</p>
 
 <div class="board">
-  <p class="fml">瓦片（z12）：<span class="t-tile">12 / 3372 / 1552</span>　·　Geohash（6 字符）：<span class="t-geo">wx4g0b</span>　·　H3（res 7）：<span class="t-h3">8731aa428ffffff</span></p>
+  <p class="fml">瓦片（z12）：<span class="t-tile">12 / 3372 / 1552</span>　·　Geohash（6 字符）：<span class="t-geo">wx4g0b</span>　·　S2（level 12）：<span class="t-s2">35f052b</span>　·　H3（res 7）：<span class="t-h3">8731aa428ffffff</span></p>
   <p>瓦片的答案是：这个位置在第 12 层第 3372 行 1552 列那张<strong>图</strong>里——描述的是图像的位置。<br/>
      Geohash 的答案是：<strong>wx4g0b</strong> 号格子——字符串可排序、可前缀匹配，格子是 1.22 × 0.61 km 的长方形。<br/>
+     S2 的答案是：id <strong>0x35f052b000000000</strong>（token 35f052b）——曲边四边形，面积 4.29 km²，int64 可范围扫描，id 恰在辖区中点。<br/>
      H3 的答案是：编号 <strong>8731aa428ffffff</strong> 的六边形——面积 3.68 km²，编号是 int64，邻居关系可以直接计算。</p>
-  <p class="why">三个答案都“正确”，但它们<strong>回答的是三个不同的问题</strong>：图像在哪、格子在哪、地块在哪。选型选的不是编码格式，而是问题的类型。</p>
+  <p class="why">四个答案都“正确”，但它们<strong>回答的是四个不同的问题</strong>：图像在哪、格子在哪、行程在哪、地块在哪。选型选的不是编码格式，而是问题的类型。</p>
 </div>
 
-<h2><span class="sn">§ 5.2</span>对比二：同一街区，三种切分</h2>
+<h2><span class="sn">§ 6.2</span>对比二：同一街区，四种切分</h2>
 
-<p>把镜头拉近到同一片街区——一条斜穿的河流、两条街道、一个事故点（黑点）。三种格网各自落刀：</p>
+<p>把镜头拉近到同一片街区——一条斜穿的河流、两条街道、一个事故点（黑点）。四种格网各自落刀：</p>
 
-<Figure no="5-1" caption="同一街区的三种切法（示意，比例经抽象）。赭金：瓦片的正方形世界，图幅对齐屏幕像素；朱砂：Geohash 的矩形，奇偶长度忽方忽长；铜绿：H3 的六边形，邻域均匀但与道路河流都不对齐。事故点（黑点）在三个世界里有三个不同的“邻居集合”。">
-<svg viewBox="0 0 660 260" role="img" aria-label="同一街区三种格网">
+<Figure no="6-1" caption="同一街区的四种切法（示意，比例经抽象）。赭金：瓦片的正方形世界，图幅对齐屏幕像素；朱砂：Geohash 的矩形，奇偶长度忽方忽长；铜绿：H3 的六边形，邻域均匀但与道路河流都不对齐；靛蓝：S2 的曲边四边形——微斜、边是投影曲线，与道路河流同样不对齐，而且不打算对齐（它不为眼睛而生）。事故点（黑点）在四个世界里有四个不同的“邻居集合”。">
+<svg viewBox="0 0 860 260" role="img" aria-label="同一街区四种格网">
   <defs>
     <g id="street-scene">
       <rect x="0" y="0" width="200" height="200" fill="#fcf9f0"/>
@@ -85,120 +86,140 @@ for (let q = -2; q <= 2; q++) for (let r = -2; r <= 2; r++) {
       ))}
     </g>
   </g>
+  <!-- s2：斜置曲边四边形 -->
+  <g transform="translate(666,24)">
+    <use href="#street-scene"/>
+    <g transform="rotate(9 100 100)">
+      <g stroke="#35567f" stroke-width="1.2" fill="none" stroke-opacity=".75">
+        <path d="M -16 42 Q 100 37 216 42"/><path d="M -16 98 Q 100 93 216 98"/><path d="M -16 154 Q 100 149 216 154"/>
+        <path d="M 42 -16 Q 37 100 42 216"/><path d="M 98 -16 Q 93 100 98 216"/><path d="M 154 -16 Q 149 100 154 216"/>
+      </g>
+      <path d="M 98 98 Q 126 94 154 98 Q 158 126 154 154 Q 126 158 98 154 Q 94 126 98 98 Z"
+            fill="#35567f" fill-opacity=".26" stroke="#23395c" stroke-width="1.8"/>
+    </g>
+  </g>
   <g font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="15" text-anchor="middle">
     <text x="124" y="246" fill="#7c5712">瓦片 · 正方形</text>
     <text x="338" y="246" fill="#7e2b1f">Geohash · 忽方忽长</text>
     <text x="552" y="246" fill="#234f3c">H3 · 六边形</text>
+    <text x="766" y="246" fill="#23395c">S2 · 曲边斜方</text>
   </g>
 </svg>
 </Figure>
 
-<p>这张图值得仔细看。先看<strong>河流</strong>：只有 H3 的格子敢和河流“斜着相处”——方形格网里，斜穿的河流被迫肢解进一列阶梯格。再看<strong>黑点的邻居</strong>：在瓦片里它是 8 个邻居之一格的居民；在 Geohash 里它的邻居集合取决于当前格子的长宽比；在 H3 里它有 6 个等距邻居——事故影响面的形状，三个世界给出了三种答案。最后看<strong>网格与道路的对齐</strong>：正方形网格与东西向道路天然对齐（城市多是方格网布局，这是瓦片在城市渲染中“顺眼”的深层原因），六边形与任何方向的直线都不对齐，但与“任意方向都同样不对齐”。</p>
+<p>这张图值得仔细看。先看<strong>河流</strong>：H3 与 S2 的格子都敢和河流“斜着相处”——方格网里，斜穿的河流被迫肢解进一列阶梯格。再看<strong>黑点的邻居</strong>：在瓦片里它是 8 个邻居之一格的居民；在 Geohash 里它的邻居集合取决于当前格子的长宽比；在 H3 里它有 6 个等距邻居；在 S2 里它的邻居分两档——4 个边邻加 4 个较远的角邻，且格子本身是斜的——事故影响面的形状，四个世界给出了四种答案。最后看<strong>网格与道路的对齐</strong>：正方形网格与东西向道路天然对齐（城市多是方格网布局，这是瓦片在城市渲染中“顺眼”的深层原因），六边形与任何方向的直线都不对齐、但与“任意方向都同样不对齐”，S2 的曲边格则连“正着放”都放弃了——它不为眼睛而生，斜与曲是投影与曲线的副产品。</p>
 
-<h2><span class="sn">§ 5.3</span>对比三：汇总</h2>
+<h2><span class="sn">§ 6.3</span>对比三：汇总</h2>
 
 <table class="sheet">
-  <caption>表 5-1 · 三种格网汇总（关键数字均经第七讲实测核对）</caption>
-  <thead><tr><th>维度</th><th><span class="t-tile">瓦片金字塔</span></th><th><span class="t-geo">Geohash</span></th><th><span class="t-h3">H3</span></th></tr></thead>
+  <caption>表 6-1 · 四种格网汇总（关键数字均经实测核对）</caption>
+  <thead><tr><th>维度</th><th><span class="t-tile">瓦片金字塔</span></th><th><span class="t-geo">Geohash</span></th><th><span class="t-h3">H3</span></th><th><span class="t-s2">S2</span></th></tr></thead>
   <tbody>
-    <tr><td>格子的名字</td><td>三个整数 z / x / y</td><td>变长 Base32 字符串（1–12 字符）</td><td>64 位整数（hex 15 位）</td></tr>
-    <tr><td>世界观</td><td>投影后的平面（墨卡托）</td><td>经纬矩形（等经纬度直切）</td><td>球面本身（二十面体）</td></tr>
-    <tr><td>层级数</td><td>23 档（z 0–22）</td><td>12 档（字符串长度）</td><td>16 档（res 0–15）</td></tr>
-    <tr><td>每层细分</td><td>×4（四叉树）</td><td>×32（5 bit/字符）</td><td>×7（孔径七）</td></tr>
-    <tr><td>格子形状</td><td>正方形（地面面积随纬度坍缩）</td><td>矩形，奇偶振荡于方形与 2:1</td><td>六边形 + 每层恰 12 五边形</td></tr>
-    <tr><td>面积均匀性</td><td class="tag">差（同层地面面积差 33×）</td><td class="tag">中纬尚可 · 极地塌缩</td><td class="tag">最佳（采样极差 &lt; 2×）</td></tr>
-    <tr><td>邻居关系</td><td>x±1 / y±1（同层）</td><td>查表算邻格（九宫格补漏）</td><td>k 环闭式 3k(k+1)+1</td></tr>
-    <tr><td>前缀 / 局部性</td><td>无</td><td>强：前缀即包含</td><td>弱：数字家谱，靠库函数</td></tr>
-    <tr><td>一维索引适配</td><td>无（URL 路径即键）</td><td>B 树 / LIKE / Redis 天然可用</td><td>int64 等值 JOIN</td></tr>
-    <tr><td>典型格子总量</td><td>z22 ≈ 1.76 × 10¹³</td><td>12 字符 = 2⁶⁰</td><td>res 7 ≈ 9,882 万</td></tr>
-    <tr><td>极地可用性</td><td>±85.05° 截断</td><td>编码可用 · 物理失真</td><td>全程可用（五边形轻微特例）</td></tr>
-    <tr><td>为谁服务</td><td>眼睛（渲染）</td><td>计数器（桶与键）</td><td>索引与度量</td></tr>
+    <tr><td>格子的名字</td><td>三个整数 z / x / y</td><td>变长 Base32 字符串（1–12 字符）</td><td>64 位整数（hex 15 位）</td><td>64 位整数（token ≤ 16 位）</td></tr>
+    <tr><td>世界观</td><td>投影后的平面（墨卡托）</td><td>经纬矩形（等经纬度直切）</td><td>球面本身（二十面体）</td><td>球面本身（立方体六面）</td></tr>
+    <tr><td>层级数</td><td>23 档（z 0–22）</td><td>12 档（字符串长度）</td><td>16 档（res 0–15）</td><td>31 档（level 0–30）</td></tr>
+    <tr><td>每层细分</td><td>×4（四叉树）</td><td>×32（5 bit/字符）</td><td>×7（孔径七）</td><td>×4（严格四叉树）</td></tr>
+    <tr><td>格子形状</td><td>正方形（地面面积随纬度坍缩）</td><td>矩形，奇偶振荡于方形与 2:1</td><td>六边形 + 每层恰 12 五边形</td><td>曲边四边形（无特例）</td></tr>
+    <tr><td>面积均匀性</td><td class="tag">差（同层地面面积差 33×）</td><td class="tag">中纬尚可 · 极地塌缩</td><td class="tag">最佳（采样极差 &lt; 2×）</td><td class="tag">2.1× 恒（各级同比）</td></tr>
+    <tr><td>邻居关系</td><td>x±1 / y±1（同层）</td><td>查表算邻格（九宫格补漏）</td><td>k 环闭式 3k(k+1)+1</td><td>边邻 + 角邻两档（库函数）</td></tr>
+    <tr><td>前缀 / 局部性</td><td>无</td><td>强：前缀即包含</td><td>弱：数字家谱，靠库函数</td><td>强：区间即包含（Hilbert）</td></tr>
+    <tr><td>一维索引适配</td><td>无（URL 路径即键）</td><td>B 树 / LIKE / Redis 天然可用</td><td>int64 等值 JOIN</td><td>int64 范围扫描 + 覆盖</td></tr>
+    <tr><td>典型格子总量</td><td>z22 ≈ 1.76 × 10¹³</td><td>12 字符 = 2⁶⁰</td><td>res 7 ≈ 9,882 万</td><td>level 30 ≈ 6.9 × 10¹⁸</td></tr>
+    <tr><td>极地可用性</td><td>±85.05° 截断</td><td>编码可用 · 物理失真</td><td>全程可用（五边形轻微特例）</td><td>全程可用（无特例）</td></tr>
+    <tr><td>为谁服务</td><td>眼睛（渲染）</td><td>计数器（桶与键）</td><td>索引与度量</td><td>索引与覆盖（存储查询）</td></tr>
   </tbody>
 </table>
 
-<h2><span class="sn">§ 5.4</span>谁修好了谁的裂缝</h2>
+<h2><span class="sn">§ 6.4</span>谁修好了谁的裂缝</h2>
 
-<p>对比的目的是看清互补关系。把前四讲发现的问题列出来，相互弥补的关系一目了然：</p>
+<p>对比的目的是看清互补关系。把前五讲发现的问题列出来，相互弥补的关系一目了然：</p>
 
-<Figure no="5-2" caption="问题与弥补关系图。每种格网的缺陷，几乎都能用另一种格网的长处来弥补——只有“一维前缀”是 Geohash 独有的能力，没有替代。">
-<svg viewBox="0 0 660 300" role="img" aria-label="裂缝与补丁关系图">
+<Figure no="6-2" caption="问题与弥补关系图。四种格网的缺陷，几乎都能用另一种格网的长处来弥补：面积失匀由球面剖分补、接缝失序由连续曲线补、渲染缺图幅由金字塔补、两档邻居由六边形补——第四行与第二行正是 S2 与 H3 的互救。纸笔可算的字符串前缀，仍是 Geohash 独门。">
+<svg viewBox="0 0 660 352" role="img" aria-label="裂缝与补丁关系图（四方）">
   <defs>
     <marker id="ar5" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
       <path d="M0 0 L8 4 L0 8 z" fill="#6b6150"/>
     </marker>
   </defs>
-  <!-- 三列 -->
-  <g font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="15" text-anchor="middle" font-weight="600">
-    <text x="120" y="30" fill="#7c5712">瓦片</text>
-    <text x="330" y="30" fill="#7e2b1f">Geohash</text>
-    <text x="540" y="30" fill="#234f3c">H3</text>
-  </g>
-  <!-- 瓦片裂缝 → H3 修补 -->
+  <!-- 每行一条“裂缝 → 补丁”的故事 -->
+  <!-- 行一：瓦片裂缝 → H3 补丁 -->
   <g font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#6b6150">
-    <rect x="30" y="52" width="180" height="34" fill="#f0e3c4" fill-opacity=".6" stroke="#a2721b" stroke-width="1"/>
-    <text x="120" y="68" text-anchor="middle">裂缝：面积失匀</text>
-    <text x="120" y="82" text-anchor="middle" font-size="9.5" fill="#98906f">同层地面面积差 33×</text>
-    <rect x="450" y="52" width="180" height="34" fill="#d7e4da" fill-opacity=".7" stroke="#2f6b52" stroke-width="1.2"/>
-    <text x="540" y="68" text-anchor="middle">补丁：球面等积近似</text>
-    <text x="540" y="82" text-anchor="middle" font-size="9.5" fill="#98906f">采样极差 &lt; 2×</text>
-    <path d="M 214 69 H 444" stroke="#6b6150" stroke-width="1.3" marker-end="url(#ar5)"/>
+    <rect x="40" y="34" width="230" height="38" fill="#f0e3c4" fill-opacity=".6" stroke="#a2721b" stroke-width="1"/>
+    <text x="60" y="49" fill="#7c5712" font-weight="600">瓦片 · 裂缝</text>
+    <text x="60" y="65" font-size="9.5" fill="#98906f">面积失匀 · 同层地面面积差 33×</text>
+    <rect x="390" y="34" width="230" height="38" fill="#d7e4da" fill-opacity=".7" stroke="#2f6b52" stroke-width="1.3"/>
+    <text x="410" y="49" fill="#234f3c" font-weight="600">H3 / S2 · 补丁</text>
+    <text x="410" y="65" font-size="9.5" fill="#98906f">球面等积近似 · 极差 &lt; 2× / 恒 2.1×</text>
+    <path d="M 274 53 H 384" stroke="#6b6150" stroke-width="1.4" marker-end="url(#ar5)"/>
   </g>
-  <!-- Geohash 裂缝 → H3 修补 -->
+  <!-- 行二：Geohash 裂缝 → S2 补丁 -->
   <g font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#6b6150">
-    <rect x="30" y="112" width="180" height="34" fill="#f2ddd3" fill-opacity=".6" stroke="#a63a2a" stroke-width="1"/>
-    <text x="120" y="128" text-anchor="middle">裂缝：边界失序</text>
-    <text x="120" y="142" text-anchor="middle" font-size="9.5" fill="#98906f">日界线两侧全异</text>
-    <rect x="450" y="112" width="180" height="34" fill="#d7e4da" fill-opacity=".7" stroke="#2f6b52" stroke-width="1.2"/>
-    <text x="540" y="128" text-anchor="middle">补丁：k 环算术</text>
-    <text x="540" y="142" text-anchor="middle" font-size="9.5" fill="#98906f">邻域无条件成立</text>
-    <path d="M 214 129 H 444" stroke="#6b6150" stroke-width="1.3" marker-end="url(#ar5)"/>
+    <rect x="40" y="88" width="230" height="38" fill="#f2ddd3" fill-opacity=".6" stroke="#a63a2a" stroke-width="1"/>
+    <text x="60" y="103" fill="#7e2b1f" font-weight="600">Geohash · 裂缝</text>
+    <text x="60" y="119" font-size="9.5" fill="#98906f">边界失序 · 日界线两侧全异</text>
+    <rect x="390" y="88" width="230" height="38" fill="#d8e1ee" fill-opacity=".8" stroke="#35567f" stroke-width="1.4"/>
+    <text x="410" y="103" fill="#23395c" font-weight="600">S2 · 补丁</text>
+    <text x="410" y="119" font-size="9.5" fill="#98906f">Hilbert 连续走笔 + 任意区域覆盖</text>
+    <path d="M 274 107 H 384" stroke="#6b6150" stroke-width="1.4" marker-end="url(#ar5)"/>
   </g>
-  <!-- H3 裂缝 → 瓦片修补 -->
+  <!-- 行三：H3 裂缝 → 瓦片补丁 -->
   <g font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#6b6150">
-    <rect x="450" y="172" width="180" height="34" fill="#d7e4da" fill-opacity=".5" stroke="#2f6b52" stroke-width="1"/>
-    <text x="540" y="188" text-anchor="middle">裂缝：渲染无层级图幅</text>
-    <text x="540" y="202" text-anchor="middle" font-size="9.5" fill="#98906f">六边形 ≠ 屏幕像素</text>
-    <rect x="30" y="172" width="180" height="34" fill="#f0e3c4" fill-opacity=".8" stroke="#a2721b" stroke-width="1.2"/>
-    <text x="120" y="188" text-anchor="middle">补丁：金字塔 + CDN</text>
-    <text x="120" y="202" text-anchor="middle" font-size="9.5" fill="#98906f">URL 即地址</text>
-    <path d="M 444 189 H 216" stroke="#6b6150" stroke-width="1.3" marker-end="url(#ar5)"/>
+    <rect x="40" y="142" width="230" height="38" fill="#d7e4da" fill-opacity=".5" stroke="#2f6b52" stroke-width="1"/>
+    <text x="60" y="157" fill="#234f3c" font-weight="600">H3 · 裂缝</text>
+    <text x="60" y="173" font-size="9.5" fill="#98906f">渲染无层级图幅 · 六边形 ≠ 屏幕像素</text>
+    <rect x="390" y="142" width="230" height="38" fill="#f0e3c4" fill-opacity=".8" stroke="#a2721b" stroke-width="1.3"/>
+    <text x="410" y="157" fill="#7c5712" font-weight="600">瓦片 · 补丁</text>
+    <text x="410" y="173" font-size="9.5" fill="#98906f">金字塔 + CDN · URL 即地址</text>
+    <path d="M 274 161 H 384" stroke="#6b6150" stroke-width="1.4" marker-end="url(#ar5)"/>
+  </g>
+  <!-- 行四：S2 裂缝 → H3 补丁 -->
+  <g font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#6b6150">
+    <rect x="40" y="196" width="230" height="38" fill="#d8e1ee" fill-opacity=".55" stroke="#35567f" stroke-width="1"/>
+    <text x="60" y="211" fill="#23395c" font-weight="600">S2 · 裂缝</text>
+    <text x="60" y="227" font-size="9.5" fill="#98906f">邻居两档（1 : √2）· 曲边歪格</text>
+    <rect x="390" y="196" width="230" height="38" fill="#d7e4da" fill-opacity=".75" stroke="#2f6b52" stroke-width="1.4"/>
+    <text x="410" y="211" fill="#234f3c" font-weight="600">H3 · 补丁</text>
+    <text x="410" y="227" font-size="9.5" fill="#98906f">六边形 6 邻等距 · 各向同性</text>
+    <path d="M 274 215 H 384" stroke="#6b6150" stroke-width="1.4" marker-end="url(#ar5)"/>
   </g>
   <!-- Geohash 独有 -->
   <g font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#6b6150">
-    <rect x="240" y="232" width="180" height="34" fill="#f2ddd3" fill-opacity=".9" stroke="#a63a2a" stroke-width="1.6"/>
-    <text x="330" y="248" text-anchor="middle" fill="#7e2b1f" font-weight="600">独有：一维前缀</text>
-    <text x="330" y="262" text-anchor="middle" font-size="9.5" fill="#98906f">B 树 / LIKE / 有序集合</text>
-    <text x="330" y="290" font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="12.5" text-anchor="middle" fill="#7e2b1f">没有替代 · 聚合需求的专属能力</text>
+    <rect x="235" y="258" width="190" height="38" fill="#f2ddd3" fill-opacity=".9" stroke="#a63a2a" stroke-width="1.6"/>
+    <text x="330" y="274" text-anchor="middle" fill="#7e2b1f" font-weight="600">Geohash 独有：字符串前缀</text>
+    <text x="330" y="290" text-anchor="middle" font-size="9.5" fill="#98906f">B 树 / LIKE / 有序集合 · 纸笔可算</text>
+    <text x="330" y="322" font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="12.5" text-anchor="middle" fill="#7e2b1f">一维区间另有 S2（int64）· 极简前缀仍是独门</text>
+    <text x="330" y="344" font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="12" text-anchor="middle" fill="#98906f">四方互救，无一全能——分工由此而来</text>
   </g>
 </svg>
 </Figure>
 
 <div class="aside">
-  <p>细心的同学会问：既然 H3 几乎全能，为何不能尽取而代之？两个硬理由。其一，<strong>渲染管线</strong>：屏幕是像素方阵，CDN 键是路径字符串，六边形进不了这个生态位——瓦片与整个互联网的缓存体系共生了几十年。其二，<strong>依赖成本</strong>：Geohash 只要一张纸和一支笔（Base32 表）；H3 的格心定位、邻居计算、面积称重全依赖官方库的二进制实现——它把几何折进了代码，也把门槛折进了依赖。</p>
+  <p>细心的同学会问：既然 H3 几乎全能，为何不能尽取而代之？三个硬理由。其一，<strong>渲染管线</strong>：屏幕是像素方阵，CDN 键是路径字符串，六边形进不了这个生态位——瓦片与整个互联网的缓存体系共生了几十年。其二，<strong>依赖成本</strong>：Geohash 只要一张纸和一支笔（Base32 表）；H3 的格心定位、邻居计算、面积称重全依赖官方库的二进制实现，S2 的行程位解码更要走库内查表——两者都把几何折进了代码，也把门槛折进了依赖。其三，<strong>生态位各有其主</strong>：键值存储上的区域检索、字符串世界的极简前缀，各有更合适的持刀人。</p>
 </div>
 
-<h2><span class="sn">§ 5.5</span>结论</h2>
+<h2><span class="sn">§ 6.5</span>结论</h2>
 
-<p>结论只有一句：<strong>三个系统各有明显的长处，也各有明显的短板。</strong></p>
+<p>结论只有一句：<strong>四个系统各有明显的长处，也各有明显的短板。</strong></p>
 
 <ul class="plain">
   <li>瓦片长于渲染：图幅对齐像素、层级即缩放、URL 即缓存键；短于度量：面积不均匀、极地缺失、邻居计算能力弱。</li>
   <li>Geohash 长于一维适配：前缀、排序、去重、缓存全都适用；短于几何：形状交替变化、接缝处失序、极地收缩。</li>
+  <li>S2 长于索引：区间即包含、覆盖收任意形状、严格四叉树全球无特例；短于度量与显示：邻居两档、曲边歪格、解码要查表。</li>
   <li>H3 长于度量：面积均匀、邻居等距、邻域有闭式解；短于简单性：依赖库、位段复杂、层级边界有溢出、渲染需要瓦片配合。</li>
 </ul>
 
-<p>所以“哪种格网最好”是一个错误的问题，就像问“锤子、螺丝刀、游标卡尺哪个最好”。第一讲的三难困境三角图可以作为全书的总纲：三种系统各占一角，不是不想兼顾，而是中间的位置<strong>不存在</strong>。选型的关键不在排序，而在<strong>匹配需求</strong>——这是下一讲的全部内容。</p>
+<p>所以“哪种格网最好”是一个错误的问题，就像问“锤子、螺丝刀、卡尺、量角器哪个最好”。第一讲的三难困境三角图可以作为全书的总纲：四种系统在三角上各就各位——三种据角，S2 近心而以复杂度付账；不是不想兼顾，而是正中央的位置<strong>不存在</strong>。选型的关键不在排序，而在<strong>匹配需求</strong>——这是下一讲的全部内容。</p>
 
 <section class="recap">
   <h2><span class="sn">∎</span>本讲小结</h2>
-  <p>同一点三个编号：图像坐标（瓦片）、字符串键（Geohash）、地块编号（H3）。汇总十一项，三者各有所长：瓦片胜在渲染生态，Geohash 胜在一维前缀，H3 胜在球面度量。问题与弥补互相对应——除“一维前缀”外，每种缺陷都有另一种格网的长处可以弥补。结论不是排名，而是按需匹配。</p>
+  <p>同一点四个编号：图像坐标（瓦片）、字符串键（Geohash）、区间行程（S2）、地块编号（H3）。汇总十二行，四方各有所长：瓦片胜在渲染生态，Geohash 胜在一维前缀，S2 胜在区间与覆盖，H3 胜在球面度量。问题与弥补互相对应——四方互救、无一全能。结论不是排名，而是按需匹配。</p>
 </section>
 
 <section class="exercises">
   <ol>
     <li>为一个“城市热力图”产品选格网：渲染层、聚合层、缓存层各选什么？说明每层对应哪类需求。<span class="hint">（渲染层对应显示，聚合层对应统计与检索，缓存层对应归并——三类需求可能需要三种格网。）</span></li>
-    <li>表 5-1 里“每层细分”一栏：4、32、7 三个数字分别从哪里来？哪个是“几何决定的”，哪个是“编码决定的”？<span class="hint">（四叉树是投影平面决定的；32 是 5 bit 的选择；7 是六边形剖分的妥协。）</span></li>
-    <li>如果要在南极洲做科考站的物资调度系统，三选一，选谁？为什么另外两位出局？</li>
+    <li>表 6-1 里“每层细分”一栏：4、32、7、4 四个数字分别从哪里来？哪个是“几何决定的”，哪个是“编码决定的”？<span class="hint">（四叉树是投影平面决定的；32 是 5 bit 的选择；7 是六边形剖分的妥协；S2 的 4 兼而有之——立方体面天然是四分的。）</span></li>
+    <li>如果要在南极洲做科考站的物资调度系统，四选一，选谁？为什么另外三位出局？<span class="hint">（瓦片极地截断、Geohash 物理失真先出局；剩下的看后端——键值存储选 S2 覆盖，邻域调度选 H3 k 环。）</span></li>
   </ol>
 </section>
 </Book>

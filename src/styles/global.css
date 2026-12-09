@@ -1,6 +1,6 @@
 /* ============================================================
    《铺满地球》讲义设计系统
-   学术 × 古典地图册：象牙纸、墨线、三色素（赭金/朱砂/铜绿）
+   学术 × 古典地图册：象牙纸、墨线、四色素（赭金/朱砂/铜绿/靛蓝）
    ============================================================ */
 
 :root {
@@ -14,7 +14,7 @@
   --line: #d9cfb2;
   --line-strong: #b7ab8a;
 
-  /* 三色素：瓦片=赭金，Geohash=朱砂，H3=铜绿 */
+  /* 四色素：瓦片=赭金，Geohash=朱砂，H3=铜绿，S2=靛蓝 */
   --c-tile: #a2721b;
   --c-tile-deep: #7c5712;
   --c-tile-wash: #f0e3c4;
@@ -24,6 +24,9 @@
   --c-h3: #2f6b52;
   --c-h3-deep: #234f3c;
   --c-h3-wash: #d7e4da;
+  --c-s2: #35567f;
+  --c-s2-deep: #23395c;
+  --c-s2-wash: #d8e1ee;
 
   --serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", Georgia, "Times New Roman", serif;
   --kai: "Kaiti SC", "STKaiti", KaiTi, "KaiTi_GB2312", "Noto Serif SC", serif;
@@ -276,6 +279,7 @@ table.sheet .tag { font-size: 11px; font-family: var(--mono); letter-spacing: 1p
 .t-tile { color: var(--c-tile-deep); font-weight: 700; }
 .t-geo { color: var(--c-geo-deep); font-weight: 700; }
 .t-h3 { color: var(--c-h3-deep); font-weight: 700; }
+.t-s2 { color: var(--c-s2-deep); font-weight: 700; }
 
 /* ============ 代码与终端（Shiki 高亮 + 终端手迹） ============ */
 pre.shiki, pre.term, .board, .demo { max-width: 60rem; }
@@ -332,7 +336,7 @@ p .katex, li .katex, td .katex { line-height: 1.6; }
 .hero .thesis::before { margin-bottom: 10px; }
 .hero .thesis::after { margin-top: 10px; }
 
-.triptych { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 22px; margin: 56px 0 20px; }
+.triptych { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin: 56px 0 20px; }
 .triptych .panel { border: 1px solid var(--line-strong); background: #fcf9f0; padding: 20px 16px 12px; text-align: center; }
 .triptych .panel h3 { font-family: var(--kai); font-size: 21px; letter-spacing: 3px; margin: 14px 0 4px; }
 .triptych .panel .role { font-family: var(--mono); font-size: 11px; letter-spacing: 2px; color: var(--ink-faint); }
@@ -344,13 +348,16 @@ p .katex, li .katex, td .katex { line-height: 1.6; }
 .triptych .p-tile .cell-code { color: var(--c-tile-deep); border-color: rgba(162,114,27,.4); }
 .triptych .p-geo .cell-code { color: var(--c-geo-deep); border-color: rgba(166,58,42,.4); }
 .triptych .p-h3 .cell-code { color: var(--c-h3-deep); border-color: rgba(47,107,82,.4); }
+.triptych .p-s2 .cell-code { color: var(--c-s2-deep); border-color: rgba(53,86,127,.4); }
 .triptych .panel p { font-size: 14px; color: var(--ink-dim); text-align: left; margin: 12px 0 4px; line-height: 1.85; }
 .triptych .p-tile { border-top: 3px solid var(--c-tile); }
 .triptych .p-geo { border-top: 3px solid var(--c-geo); }
 .triptych .p-h3 { border-top: 3px solid var(--c-h3); }
+.triptych .p-s2 { border-top: 3px solid var(--c-s2); }
 .triptych .p-tile h3 { color: var(--c-tile-deep); }
 .triptych .p-geo h3 { color: var(--c-geo-deep); }
 .triptych .p-h3 h3 { color: var(--c-h3-deep); }
+.triptych .p-s2 h3 { color: var(--c-s2-deep); }
 
 .syllabus-block { margin: 70px 0 0; }
 .syllabus-block > h2, .landing h2.sect {

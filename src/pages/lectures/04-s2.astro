@@ -1,0 +1,508 @@
+---
+import Book from '../../layouts/Book.astro';
+import ChapHead from '../../components/ChapHead.astro';
+import Figure from '../../components/Figure.astro';
+import Code from '../../components/Code.astro';
+import Tex from '../../components/Tex.astro';
+
+// ---- 北京（39.9042, 116.4074）的 S2 实测数据（s2sphere 库，本讲全部数字同源） ----
+// leaf id = 0x35f052b9d91e0311，face = 1（+Y 面），(i, j) = (847116277, 1046697189)
+// 各级行程 d 与 id：见 § 4.8 演示的硬编码表（与库逐级核对一致）
+
+// ---- 图 4-1：立方体与内切球（正交投影） ----
+function rotY(p: [number, number, number], a: number): [number, number, number] {
+  const c = Math.cos(a), s = Math.sin(a);
+  return [c * p[0] + s * p[2], p[1], -s * p[0] + c * p[2]];
+}
+function rotX(p: [number, number, number], a: number): [number, number, number] {
+  const c = Math.cos(a), s = Math.sin(a);
+  return [p[0], c * p[1] - s * p[2], s * p[1] + c * p[2]];
+}
+const A1 = 0.62, A2 = -0.34;   // 视角：稍微俯视 +Y 面
+const S1 = 78, C1X = 210, C1Y = 118;
+const cubeV: [number, number, number][] = [];
+for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) cubeV.push([x, y, z]);
+const cube2d = cubeV.map(v => {
+  const r = rotX(rotY(v, A1), A2);
+  return [C1X + r[0] * S1, C1Y - r[1] * S1] as [number, number];
+});
+const cubeE: [number, number][] = [];
+for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) {
+  const d = cubeV[i].map((c, k) => Math.abs(c - cubeV[j][k]));
+  if (d.filter(x => x > 0.5).length === 1) cubeE.push([i, j]);
+}
+const proj = (v: [number, number, number]): [number, number] => {
+  const r = rotX(rotY(v, A1), A2);
+  return [C1X + r[0] * S1, C1Y - r[1] * S1];
+};
+// 面心（编号 0..5 = +X +Y +Z −X −Y −Z）
+const faceC: [number, number, number][] = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [-1, 0, 0], [0, -1, 0], [0, 0, -1]];
+const face2d = faceC.map(f => proj([f[0] * 1.42, f[1] * 1.42, f[2] * 1.42]));
+// 面内 s,t ∈ {0,.25,.5,.75,1} 的网格线（u = 二次投影，与库一致）
+const quadf = (s: number) => (s >= 0.5 ? (4 * s * s - 1) / 3 : (1 - 4 * (1 - s) * (1 - s)) / 3);
+const gridUV = [0, 0.25, 0.5, 0.75, 1].map(quadf);
+const face1Lines: [number, number, number, number][] = [];
+for (const u of gridUV) {
+  const p1 = proj([u, 1, -1]), p2 = proj([u, 1, 1]);
+  face1Lines.push([p1[0], p1[1], p2[0], p2[1]]);
+}
+for (const v of gridUV) {
+  const p1 = proj([-1, 1, v]), p2 = proj([1, 1, v]);
+  face1Lines.push([p1[0], p1[1], p2[0], p2[1]]);
+}
+// 北京在面 1 上的真实落点：单位向量 / max 分量（y = 0.687 最大）
+const bj3d: [number, number, number] = [-0.341 / 0.687, 1, 0.641 / 0.687];
+const bj2d = proj(bj3d);
+
+// ---- 图 4-2：Z 序 vs Hilbert（4×4，双双实测） ----
+function morton(c: number, r: number, order: number): number {
+  let z = 0;
+  for (let b = order - 1; b >= 0; b--) {
+    z = (z << 1) | ((c >> b) & 1);
+    z = (z << 1) | ((r >> b) & 1);
+  }
+  return z;
+}
+const zpath = Array.from({ length: 16 }, (_, i) => {
+  const c = i % 4, r = (i / 4) | 0;
+  return { c, r, z: morton(c, r, 2) };
+}).sort((a, b) => a.z - b.z);
+// S2 的 Hilbert 走笔（面 1 起始朝向 = face & SWAP = 1，与库 LOOKUP 构造同源，实测核对一致）
+const POS_TO_IJ = [[0, 1, 3, 2], [0, 2, 3, 1], [3, 2, 0, 1], [3, 1, 0, 2]];
+const POS_TO_ORI = [1, 0, 0, 3];
+function hilWalk(L: number, i: number, j: number, ori: number, out: [number, number][]) {
+  if (L === 0) { out.push([i, j]); return; }
+  const r = POS_TO_IJ[ori];
+  for (let idx = 0; idx < 4; idx++) {
+    hilWalk(L - 1, (i << 1) | (r[idx] >> 1), (j << 1) | (r[idx] & 1), ori ^ POS_TO_ORI[idx], out);
+  }
+}
+const hpath: [number, number][] = [];
+hilWalk(2, 0, 0, 1, hpath);
+
+// ---- 图 4-3：id 位条（三代同框） ----
+const idRows = [
+  { L: 12, id: '35f052b000000000', token: '35f052b' },
+  { L: 15, id: '35f052b9c0000000', token: '35f052b9c' },
+  { L: 30, id: '35f052b9d91e0311', token: '35f052b9d91e0311' },
+];
+const BITW = 8.4, BX0 = 92, BW = 64 * BITW;
+const bitX = (b: number) => BX0 + b * BITW;
+---
+<Book crumb="S2" slug="04-s2" title="S2">
+<ChapHead
+  medal="四" latin="DE CVBO" title="S2：为索引而生的立方体"
+  epigraph="论线段到面块的连续映射。"
+  cite="希尔伯特论文标题，1891"
+  guides={[
+    '前两讲各占一角：瓦片为眼睛切平面，Geohash 为字符串折叠维度。本讲的 S2 踏进 Geohash 那一角——同样做一维化，却换了曲线、换了底盘、换了服务对象：它是 Google 为“索引”交出的答卷，也是四位答主中最年长的一位；度量一角虚位以待，留给下一讲的六边形。',
+    '本讲沿四步走笔：立方体投影、Hilbert 曲线、六十四位整数、区域覆盖。结束时你应当能：用 face / i / j / level 四个整数定位北京；从 id 末尾的零读出层级；并解释相距 222 米的两个点为何没有公共前缀、id 数值却只差 3.5 × 10⁸。'
+  ]} />
+
+<h2><span class="sn">§ 4.1</span>Google 的问题：把地球装进有序的键</h2>
+
+<p class="lead">瓦片先投影再切平面，Geohash 把二维折叠进一维。<span class="t-s2">S2</span> 踏着 Geohash 的脚印再进一步——<strong>把球面套进一个立方体，把每张面折叠成一条曲线，再把曲线位置写成一个 64 位整数</strong>。四步怎么来、为什么来，是本讲要拆开的事；度量的第四条路（六边形），留给下一讲。</p>
+
+<p>它的出身与另三位不同：不是产品需求催出来的，是<strong>存储需求</strong>催出来的。2005 年前后的 Google，地图、卫星影像与检索服务要在 Bigtable 一类<strong>有序键值存储</strong>里管理以亿计的地理对象。对键的要求写下来只有四条，但条条要命：</p>
+
+<ul class="plain">
+  <li>一个整数——键要能进 B 树、LSM、哈希表，任何存储引擎；</li>
+  <li>全序——顺序要近似空间顺序，排序即聚类，磁盘与分片都受益；</li>
+  <li>可分层——粗格子的键是细格子键的“区间”，范围扫描即区域查询；</li>
+  <li>全球无缝——极点、日界线、任何经纬度都不许有特例。</li>
+</ul>
+
+<p>拿这四条考已出场的两家：瓦片无序（<code class="inl">x/y</code> 作字符串前缀毫无意义）；Geohash 一维与分层俱佳，却栽在极地塌缩与接缝撕裂（第三讲 § 3.5）。至于六边形——彼时尚未出生。至于库名：S² 是数学家对球面的记号，名字即世界观——<strong>一切以球面本身为底盘</strong>。这套代码的版权行落款 2005 年，比 Geohash（2008）与 H3（2018）都老；它在 Google 内部服役多年后开源，MongoDB 的 <code class="inl">2dsphere</code> 索引底层即是它，而 Uber 在造 H3 之前用的也是 S2——下一讲的六边形执念，正是从这里长出来的。</p>
+
+<h2><span class="sn">§ 4.2</span>第一步：把球装进立方体</h2>
+
+<p>机制朴素得出奇。单位球面上的点 <Tex tex="(x, y, z)" />，<strong>绝对值最大的分量决定它属于立方体的哪张脸</strong>——六张脸编号 0…5，对应 ±X、±Y、±Z。北京 (<code class="inl">39.9042, 116.4074</code>) 的单位向量是 <code class="inl">(−0.34, 0.69, 0.64)</code>，y 分量最大，落<strong>面 1（+Y 面）</strong>。面上建立 (u,v) 坐标 ∈ [−1,1]，归一化为 (s,t) ∈ [0,1]，切成 <code class="inl">2³⁰ × 2³⁰</code> 格——每张脸是一张十亿乘十亿的底片。北京实测：i/2³⁰ = 0.789，j/2³⁰ = 0.975。</p>
+
+<Figure no="4-1" caption="立方体罩球。六张脸按“最大分量”归属：0…5 = +X +Y +Z −X −Y −Z；北京（黑点）在 +Y 面上。面上的细网格是 s,t 四等分的真实落点——注意它们不在正中一条线上：二次投影把格线在面心与面缘之间悄悄挪了位置。虚线圆是内切球——立方体是骨架，球面才是正文。">
+<svg viewBox="0 0 660 265" role="img" aria-label="立方体与内切球，面上有四分网格，北京落在 +Y 面">
+  <circle cx={C1X} cy={C1Y} r={S1} fill="none" stroke="#b7ab8a" stroke-width="1.4" stroke-dasharray="4 4"/>
+  {face1Lines.map((l, idx) => (
+    <line x1={l[0]} y1={l[1]} x2={l[2]} y2={l[3]} stroke="#35567f" stroke-width="1" stroke-opacity={idx < 5 ? .55 : .3}/>
+  ))}
+  {cubeE.map(([i, j]) => (
+    <line x1={cube2d[i][0]} y1={cube2d[i][1]} x2={cube2d[j][0]} y2={cube2d[j][1]} stroke="#23395c" stroke-width="1.6"/>
+  ))}
+  {face2d.map((f, k) => (
+    <g>
+      <circle cx={f[0]} cy={f[1]} r="10" fill="#f7f2e6" stroke="#35567f" stroke-width="1.2"/>
+      <text x={f[0]} y={f[1] + 3.5} font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#23395c" text-anchor="middle">{k}</text>
+    </g>
+  ))}
+  <circle cx={bj2d[0]} cy={bj2d[1]} r="4.5" fill="#2f2a1d"/>
+  <line x1={bj2d[0]} y1={bj2d[1]} x2={bj2d[0] + 14} y2={bj2d[1] - 22} stroke="#2f2a1d" stroke-width="1"/>
+  <text x={bj2d[0] + 18} y={bj2d[1] - 25} font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="13" fill="#2f2a1d">北京 · 面 1</text>
+  <g font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="14" fill="#23395c">
+    <text x="430" y="52">六张脸，各 2³⁰ × 2³⁰ 格；</text>
+    <text x="430" y="78">每张脸 = 一条 Hilbert 曲线的画布。</text>
+    <text x="430" y="118" font-size="13" fill="#6b6150">顶点归面看“最大分量”——</text>
+    <text x="430" y="142" font-size="13" fill="#6b6150">球面没有一处属于两张脸的内部。</text>
+    <text x="430" y="182" font-size="13" fill="#23395c">第 0 层只有 6 只“巨格”：</text>
+    <text x="430" y="206" font-size="13" fill="#23395c">立方体的六张脸本身。</text>
+  </g>
+</svg>
+</Figure>
+
+<p>真正要花心思的是<strong>投影</strong>。从 (s,t) 到球面分两段走：先经一条<strong>二次曲线</strong>折到 (u,v)，再从立方体中心作中心投影射上球面。第二段是几何必然；第一段那道弯，是 S2 的第一处匠心：</p>
+
+<div class="board">
+  <p class="fml"><Tex tex="u = \\tfrac{1}{3}\\left(4s^2 - 1\\right) \\quad (s \\ge \\tfrac{1}{2}\\text{；另半支镜像}) \\qquad p = \\dfrac{(u,\\,v,\\,1)}{\\|(u,\\,v,\\,1)\\|}" display /></p>
+  <p>纯线性映射（<Tex tex="u = 2s-1" />）最省事，但立方体面是斜着对着球心的——同样的格面积，投到球面上<strong>面缘处会比面心处大一截</strong>。这条抛物线把格线在面缘处疏散、面心处收拢，恰好对冲中心投影的偏差。</p>
+  <p class="why">效果可以量化。以面积因子的最大最小比作指标（实测雅可比采样，官方口径并列对照）：线性 <strong>5.2</strong>（本书复测 5.18）；正切投影 <strong>1.41</strong>；二次式 <strong>2.1</strong>（复测 2.09）。正切更均匀，但每点换算要走 <code class="inl">atan</code>，官方口径慢约三倍——<strong>Google 的取舍：用一次平方换一支三角函数</strong>。格内长短边比三者都约 1.4，打平。</p>
+</div>
+
+<table class="sheet">
+  <caption>表 4-1 · 三种 (s,t)→(u,v) 投影的对比（面积比 = 同层最大格 / 最小格；官方 s2coords.h 口径，括号为本书复测）</caption>
+  <thead><tr><th>投影</th><th>映射</th><th>面积比</th><th>边长比</th><th>每点换算</th></tr></thead>
+  <tbody>
+    <tr><td>线性</td><td class="num"><Tex tex="u = 2s-1" /></td><td class="num">5.200（5.18）</td><td class="num">2.117</td><td class="num">乘加</td></tr>
+    <tr><td>正切</td><td class="num"><Tex tex="u = \\tan\\tfrac{\\pi}{4}(2s-1)" /></td><td class="num">1.414（1.41）</td><td class="num">1.414</td><td class="num">三角函数</td></tr>
+    <tr><td class="t-s2">二次（S2 默认）</td><td class="num"><Tex tex="u = \\tfrac{1}{3}(4s^2-1)" /></td><td class="num">2.082（2.09）</td><td class="num">1.802</td><td class="num">一次平方</td></tr>
+  </tbody>
+</table>
+
+<p>这条抛物线买下的均匀性，值得写进全书的账本：<strong>任何层级，全球最大格与最小格的面积比恒为 2.1</strong>（库官度量 <code class="inl">MIN_AREA / MAX_AREA</code>，各级同比值；本书以 512×512 雅可比采样复测为 2.09）。对照瓦片同层的 33 倍、Geohash 的趋极无界——S2 把比值钉死在 2.1（下一讲的 H3 也在这个梯队，不足 2 倍），但它不靠五边形、不靠二十面体，<strong>只靠一条抛物线</strong>。北京 level 12 的真实格子实测 4.29 km²（全球平均 5.07，最小 3.04，最大 6.38），顶点 (39.891, 116.396)…(39.910, 116.396)：一个约 2.0 × 2.1 公里的近方四边形，东西两边贴着经线，南北两边微斜——“曲边四边形”就是这副模样。</p>
+
+<h2><span class="sn">§ 4.3</span>第二步：Hilbert 走笔</h2>
+
+<p>第三讲 § 3.2 留过一笔：空间填充曲线家族里，Hilbert 的邻近保持性优于 Z 序，但编码复杂得多——Geohash 用“接缝断裂”换来了“几行代码”。S2 的价值排序恰好相反：<strong>id 的顺序是要写进磁盘、分给分片、比对亿万次的东西，顺序的局部性值回一切复杂度</strong>。于是它选了 Hilbert。</p>
+
+<p>判词还是第三讲那道实验——同一张 4×4 棋盘，数一数“编号相邻”的格子对里有多少真的共享一条边：</p>
+
+<Figure no="4-2" caption="同一道题，两位选手（对照第三讲图 3-1）。左：Z 序，15 对相邻编号里 8 对共享边（53%）——进位处跳远（虚线）；右：S2 面 1 上的 Hilbert 真实次序（库内走笔原样提取），15 对全部共享边（100%）。8×8 棋盘上差距不变：Z 序 32/63，Hilbert 63/63——这不是巧合，是构造的定理。">
+<svg viewBox="0 0 660 250" role="img" aria-label="Z 序与 Hilbert 曲线的相邻编号对比">
+  {[{ ox: 66,  tag: 'Z 序（朱砂）',   color: '#a63a2a', wash: '#f2ddd3', path: zpath.map(p => [p.c, p.r]), jump: (i: number) => zpath[i].z % 2 === 1 },
+    { ox: 396, tag: 'Hilbert（靛蓝）', color: '#35567f', wash: '#d8e1ee', path: hpath, jump: () => false }].map(P => (
+    <g>
+      <rect x={P.ox} y={66} width={164} height={164} fill="#fcf9f0" stroke={P.color} stroke-width="1.6"/>
+      {Array.from({ length: 16 }, (_, i) => (
+        <rect x={P.ox + (i % 4) * 41} y={66 + ((i / 4) | 0) * 41} width="41" height="41" fill={P.wash} stroke="#d9cfb2" stroke-width=".8"/>
+      ))}
+      {P.path.map(([c, r], i) => (
+        <text x={P.ox + c * 41 + 20.5} y={66 + r * 41 + 25} font-family="ui-monospace,Menlo,monospace" font-size="12" fill="#6b6150" text-anchor="middle">{i}</text>
+      ))}
+      {P.path.slice(0, -1).map(([c, r], i) => {
+        const [nc, nr] = P.path[i + 1];
+        const jump = P.jump(i);
+        return (
+          <line x1={P.ox + c * 41 + 20.5} y1={66 + r * 41 + 20.5} x2={P.ox + nc * 41 + 20.5} y2={66 + nr * 41 + 20.5}
+                stroke={P.color} stroke-width={jump ? 2.6 : 2.2} stroke-dasharray={jump ? '5 4' : 'none'} stroke-linecap="round"/>
+        );
+      })}
+      <circle cx={P.ox + P.path[0][0] * 41 + 20.5} cy={66 + P.path[0][1] * 41 + 20.5} r="5" fill={P.color}/>
+      <text x={P.ox + 82} y={54} font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="15" fill={P.color} text-anchor="middle">{P.tag}</text>
+      <text x={P.ox + 82} y={252} font-family="ui-monospace,Menlo,monospace" font-size="11.5" fill={P.color} text-anchor="middle">{P.jump(1) ? '8 / 15 对共享边 · 7 对跳远' : '15 / 15 对全部共享边'}</text>
+    </g>
+  ))}
+  <text x="330" y="24" font-family="'Kaiti SC','STKaiti',KaiTi,serif" font-size="13" fill="#98906f" text-anchor="middle">“编号相邻 ⇒ 空间相邻”：Z 序只在一半处成立，Hilbert 在曲线上处处成立</text>
+</svg>
+</Figure>
+
+<p>Hilbert 的满分不是运气，是<strong>构造的定理</strong>：对递归构造作归纳——每只格子走完后，下一步恰好跨过一条格边进入边邻格（曲线每一段都是“笔画不抬、斜度不变”的一步）。所以 <strong>“有序 ≈ 空间有序”在曲线自身上从 53% 提高到 100%</strong>；8×8 是 63/63，64×64 还是满——性质与棋盘大小无关。</p>
+
+<p>但请立刻补上另一面（第一讲思考题 2 的教训还在耳边）：<strong>一维折叠的局部性永远是统计性的，不是保证性的</strong>。曲线自己不断裂，不等于“空间相邻的两点编号也相邻”——反例就在 § 4.5 的日界线实验里。把丑话说在前面，是这门课的规矩。</p>
+
+<div class="aside">
+  <p>还有一处工程妙笔值得旁注：S2 的 Hilbert 曲线<strong>不是六条各自为政的面内曲线，而是一整条</strong>。六张脸的走笔首尾相接——从这张脸的边缘跨进下一张脸，全球一圈不抬笔。每个面的起始朝向都为衔接专门规定过（本讲演示里面的初始朝向即来自库的这张“衔接表”）。这是它对 Geohash 问题一（接缝撕裂）的正面回答：曲线层面，日界线与极点都不是断点。</p>
+</div>
+
+<h2><span class="sn">§ 4.4</span>第三步：六十四位里的行程</h2>
+
+<p>面定了、格定了、顺序定了，编号只是收尾。一个 64 位整数，四段拼成：</p>
+
+<table class="sheet">
+  <caption>表 4-2 · S2 cell id 位段解剖，样本：北京 level 12 = <span class="num">0x35f052b000000000</span>（实测）</caption>
+  <thead><tr><th>位段</th><th>宽度</th><th>取值（北京样例）</th><th>含义</th></tr></thead>
+  <tbody>
+    <tr><td class="num">63–61</td><td class="num">3</td><td class="num">001 = 1</td><td>面：0…5 = +X +Y +Z −X −Y −Z，最大分量归面</td></tr>
+    <tr><td class="num">60–37</td><td class="num">2L = 24</td><td class="num">2808 = 223320₄</td><td>Hilbert 行程 d：每层 4 选 1，记 2 位</td></tr>
+    <tr><td class="num">36</td><td class="num">1</td><td class="num">1</td><td>中心标记——id 落在自家辖区的正中</td></tr>
+    <tr><td class="num">35–0</td><td class="num">60−2L = 36</td><td class="num">0⋯0</td><td>尾零：数零即知层级</td></tr>
+  </tbody>
+</table>
+
+<Figure no="4-3" caption="id 的“望远镜”：北京三个世代（level 12 / 15 / 30，全部实测）。靛蓝深 = 面 001 恒定；靛蓝 = 行程位逐层加长；朱砂点 = 中心标记逐层右移；空白 = 尾零逐层让位。level = 30 − 尾零数 / 2，数一数就能验。">
+<svg viewBox="0 0 660 210" role="img" aria-label="三个层级的 id 位段结构对比">
+  {idRows.map((row, ri) => {
+    const L = row.L;
+    const y = 46 + ri * 56;
+    const faceEnd = 3, codeEnd = 3 + 2 * L, markerEnd = codeEnd + 1;
+    return (
+      <g>
+        <rect x={bitX(0)} y={y} width={faceEnd * BITW} height="14" fill="#23395c"/>
+        <rect x={bitX(faceEnd)} y={y} width={(codeEnd - faceEnd) * BITW} height="14" fill="#35567f"/>
+        <rect x={bitX(codeEnd)} y={y} width={BITW} height="14" fill="#a63a2a"/>
+        <rect x={bitX(markerEnd)} y={y} width={(64 - markerEnd) * BITW} height="14" fill="#fcf9f0" stroke="#d9cfb2" stroke-width=".6"/>
+        <text x={BX0 - 10} y={y + 11.5} font-family="ui-monospace,Menlo,monospace" font-size="11.5" fill="#23395c" text-anchor="end">L {L}</text>
+        <text x={BX0 + BW + 10} y={y + 11.5} font-family="ui-monospace,Menlo,monospace" font-size="11.5" fill="#6b6150">0x{row.id}</text>
+        <text x={BX0 + BW + 10} y={y + 26} font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#23395c">token: {row.token}</text>
+        <text x={bitX(faceEnd / 2)} y={y - 4} font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#23395c" text-anchor="middle">面 001</text>
+        <text x={bitX((faceEnd + codeEnd) / 2)} y={y - 4} font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#35567f" text-anchor="middle">行程 2L = {2 * L} 位</text>
+        <text x={bitX(codeEnd + .5)} y={y + 26} font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#a63a2a" text-anchor="middle">1</text>
+        <text x={bitX((markerEnd + 64) / 2)} y={y - 4} font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#98906f" text-anchor="middle">尾零 {60 - 2 * L} 位</text>
+      </g>
+    );
+  })}
+  <line x1={bitX(0)} y1="36" x2={bitX(0)} y2="196" stroke="#d9cfb2" stroke-width="1" stroke-dasharray="3 3"/>
+  <text x={BX0} y="26" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#98906f">bit 63</text>
+  <text x={BX0 + BW} y="26" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#98906f" text-anchor="end">bit 0</text>
+</svg>
+</Figure>
+
+<div class="board">
+  <p class="fml"><Tex tex="\\text{level} = 30 - \\tfrac{1}{2}\\,\\mathrm{ntz}(\\mathrm{id})" display /></p>
+  <p>末尾每两个零，层级降一级。逐格验证（实测）：L1 的 id 尾随 58 个零、L4 是 52 个、L12 是 36 个、叶子（L30）一个零也没有——公式一路成立。<strong>层级不需要专门的位段，它写在零的个数里</strong>；这与 H3 拿 4 个位段显式记分辨率（下一讲表 5-1）是两种哲学：S2 让结构自己说话。</p>
+  <p class="fml"><Tex tex="d_L = 4\\,d_{L-1} + r_L \\qquad r_L \\in \\{0, 1, 2, 3\\}" display /></p>
+  <p>行程位还有一部“家谱”，与 H3 的剖分数字同构：每层在当前格的四个孩子里<strong>四选一</strong>，答案 r 占 2 位，拼进 d 的低位。北京六层的答案是 <code class="inl">r = 2, 2, 3, 3, 2, 0</code>——拼出 <Tex tex="d = (223320)_4 = 2808" />，正是表 4-2 里的行程位。H3 每层七选一记 3 位、共 15 层；S2 每层四选一记 2 位、共 30 层——<strong>选项数不同，家谱的形状相同</strong>。</p>
+  <p class="why">层深换来了尺度谱系的完整：第 30 层的格子平均 0.74 cm²——全球每平方厘米约 1.4 只，一只指甲盖的十分之一。存储上与 H3 一样只是一个 int64。</p>
+</div>
+
+<table class="sheet">
+  <caption>表 4-3 · S2 级数谱系（面积 = 库官度量 × R²，R = 6371 km；北京 token 实测）</caption>
+  <thead><tr><th>level</th><th>格子数 6·4^L</th><th>平均面积</th><th>最小 – 最大</th><th>北京 token</th></tr></thead>
+  <tbody>
+    <tr><td class="num">0</td><td class="num">6</td><td class="num">8.50 × 10⁷ km²</td><td class="num">5.10 – 10.7 × 10⁷ km²</td><td class="num t-s2">3</td></tr>
+    <tr><td class="num">4</td><td class="num">1,536</td><td class="num">332,073 km²</td><td class="num">19.9 – 41.8 万 km²</td><td class="num t-s2">35f</td></tr>
+    <tr><td class="num">8</td><td class="num">393,216</td><td class="num">1,297 km²</td><td class="num">779 – 1,632 km²</td><td class="num t-s2">35f05</td></tr>
+    <tr><td class="num">12</td><td class="num">1.007 × 10⁸</td><td class="num">5.067 km²</td><td class="num">3.04 – 6.38 km²</td><td class="num t-s2">35f052b</td></tr>
+    <tr><td class="num">16</td><td class="num">2.58 × 10¹⁰</td><td class="num">19,793 m²</td><td class="num">1.19 – 2.49 万 m²</td><td class="num t-s2">35f052b9d</td></tr>
+    <tr><td class="num">20</td><td class="num">6.60 × 10¹²</td><td class="num">77.3 m²</td><td class="num">46.4 – 97.3 m²</td><td class="num t-s2">35f052b9d91</td></tr>
+    <tr><td class="num">24</td><td class="num">1.69 × 10¹⁵</td><td class="num">0.302 m²</td><td class="num">0.18 – 0.38 m²</td><td class="num t-s2">35f052b9d91e1</td></tr>
+    <tr><td class="num">30</td><td class="num">6.92 × 10¹⁸</td><td class="num">0.737 cm²</td><td class="num">0.44 – 0.93 cm²</td><td class="num t-s2">35f052b9d91e0311</td></tr>
+  </tbody>
+</table>
+
+<p>给一个量感的锚点：S2 level 12 平均 5.067 km²，与下一讲 H3 res 7 的 5.161 km² 只差 1.8%——两家在同一尺度上各有一只格子罩着北京。要给人看时，把 id 抹去尾零、转十六进制，便是 token：北京的 12 级 token 是 <code class="inl t-s2">35f052b</code>——七个字符，短得可以写进 URL。<strong>Geohash 的气质，在 S2 身上留了一枚指纹</strong>。</p>
+
+<h2><span class="sn">§ 4.5</span>家产清单：区间、嵌套、连续</h2>
+
+<p>结构到手，清点家产。S2 从这套 id 里直接继承了三件东西，每一件都能与另三位对上账。</p>
+
+<div class="board">
+  <p class="fml"><Tex tex="\\text{level-}L\\ \\text{格子的全部后代} \\in \\left[\\mathrm{id} - 4^{30-L} + 1,\\ \\ \\mathrm{id} + 4^{30-L} - 1\\right]" display /></p>
+  <p><strong>第一件：区间即包含。</strong>北京 L12 格子实测：辖域 <code class="inl">[0x35f052a000000001, 0x35f052bfffffffff]</code>——2³⁶ 只叶子的 id 连续成段，<strong>一次范围扫描取回</strong>；而格子自己的 id 恰在段的正中（中心标记的功劳——id 既是名字，又是辖区的中点）。Geohash 的 <code class="inl">LIKE 'wx4g0%'</code> 在这里有一个 int64 的对应物：键从字符串换成整数，顺序从 Z 换成 Hilbert，性质原封不动。</p>
+  <p><strong>第二件：严格四叉树。</strong>父格恰为四只子格之并，边界严丝合缝——同瓦片、同 Geohash，异于 H3 的孔径七溢出（下一讲 § 5.4）。第 L 层全球恰 6·4^L 格，<strong>没有任何特例</strong>：H3 每层 12 只五边形的宿命，S2 不欠——它的第 0 层就是立方体的六张脸，脸生来就是四边形。</p>
+  <p><strong>第三件：曲线全球连续。</strong>六面走笔首尾相接，无一处“抬笔”。Geohash 的接缝撕裂（问题一）在曲线层面被正面治好。</p>
+  <p class="why">三件家产，两件是从 Geohash 的遗产里翻新出来的（区间扫描、前缀包含），一件与瓦片同宗（严格四叉树）——但底盘从平面换成了球面，从经纬直切换成了投影修正。<strong>S2 是站在前人肩上的第四层楼。</strong></p>
+</div>
+
+<p>第三件家产需要立刻做一次诚实测试。还记得第三讲与第八讲的那对点吗——赤道上、日界线两侧、相距 <strong>222 米</strong>。把它们交给 S2：</p>
+
+<div class="board">
+  <p class="fml">lon = 179.999°E ⟹ id = 0x6ffffffff58757d5<br/>lon = 179.999°W ⟹ id = 0x700000000a78a82b</p>
+  <p>两个 id 数值只差 <strong>3.5 × 10⁸</strong>——在面内 2⁶¹ 的地址空间里是十亿分之一量级的“贴脸”（两点都在面 3 上，且都贴着这条面的走笔中点）。但除同一张脸外，<strong>它们没有公共父格</strong>：两点对称分居面中心线两侧，i 相同、j 一个略小于 2²⁹、一个略大于 2²⁹——于是每一层二分都把它们分进不同的象限，三十层层层如此。</p>
+  <p class="why">教训与第三讲同源：<strong>空间填充曲线的局部性是统计性的，不是保证性的</strong>。曲线不断裂（id 数值上确实“贴脸”），但“空间相邻 ⇒ 前缀相同”在任何一维折叠里都不成立。S2 对这类点的补救不靠前缀，靠下一节的覆盖。三方对照：Geohash 两串字典序远隔重洋；H3 res 7 直接同格；S2 id 相邻而无前缀——三家各有各的答案，也各有各的账单。</p>
+</div>
+
+<h2><span class="sn">§ 4.6</span>王牌：把任意区域变格子集合</h2>
+
+<p>此前各讲的查询武器都是“规则形状”的近似：Geohash 用前缀切矩形；k 环切六边形圆（下一讲）也一样。真实世界的查询偏偏多是<strong>任意的</strong>：一个多边形商圈、一条河道缓冲区、一只行政边界。S2 的答案叫<span class="term">覆盖</span>——给定任意区域，求一小组格子的并，满足三条保证：</p>
+
+<ul class="plain">
+  <li>完全落在区域内部的格子，<strong>真含于</strong>区域（不是近似）；</li>
+  <li>并集<strong>盖住</strong>整个区域（不漏）；</li>
+  <li>格子<strong>互不重叠</strong>，且小格只出现在大格装不下的地方（不重复计费）。</li>
+</ul>
+
+<p>格数与层级深度皆可调——粗调省格子、细调省面积。实测（天安门为心、半径 2 km 的圆盖）：</p>
+
+<Code lang="python" code={`from s2sphere import CellId, LatLng, Cap, Angle, RegionCoverer
+
+center = LatLng.from_degrees(39.9075, 116.39723).to_point()   # 天安门
+cap = Cap.from_axis_angle(center, Angle.from_degrees(2 / 6371 * 180 / 3.14159))
+
+rc = RegionCoverer()
+rc.max_cells = 8                       # 上限：最多用 8 只格子
+for cell in sorted(rc.get_covering(cap)):
+    print(format(cell.id(), '016x'), cell.level())
+
+# 实测输出（5 只格子，层级 11–14——大格盖中心，小格补边缘）：
+# 35f04d5f00000000 14
+# 35f04d7000000000 12
+# 35f052c000000000 11
+# 35f1ad3400000000 13
+# 35f1ad4b00000000 14`} />
+
+<p>用法一条龙：点入库时算好 id；查询时把区域变 covering，逐格做 <code class="inl">[range_min, range_max]</code> 范围扫描，合并即得。上面的实测里，8 只格子的上限只用掉 5 只（层级 11–14）；把上限放到 24，得 18 只（层级 12–15），覆盖面积 2.0 × 10⁷ m²——比圆本身（1.26 × 10⁷ m²）胖 1.6 倍。<strong>胖多少、格多少，全由 max_cells 一个旋钮调节</strong>。MongoDB 的 2dsphere 多边形查询走的就是这条路；第八讲实验三的“九宫格 vs k 环”之争，在这里出现了第四种答案——覆盖是其中唯一对任意形状成立的。</p>
+
+<h2><span class="sn">§ 4.7</span>代价与对位</h2>
+
+<p>四步推导走完，账单也要念。S2 的三个弱点，每一个都与它的强项同源。</p>
+
+<ul class="plain">
+  <li><strong>邻居两档。</strong>4 个边邻距离 1，4 个角邻 √2 ≈ 1.41——正方格网的宿命，下一讲图 5-1 的判词正中此害。模拟流动与扩散，六边形仍是对手；S2 的走笔方向序救不了度量的各向异性。</li>
+  <li><strong>曲边与歪格。</strong>格子的边是投影的像——曲线而非直线；格子的朝向也不对齐南北（北京 L12 的四个顶点在 § 4.2 里已经看过：近方、微曲、微斜）。画在地图上不如瓦片顺眼，嵌进经纬世界不如 Geohash 直接。“为索引而生”的另一个意思是：它不太打算给人看。</li>
+  <li><strong>复杂度进了库。</strong>60 个行程位的解码要查表旋转（库内 1024 项的 LOOKUP 表），邻居、层级、覆盖全靠库函数——工程师拿到的是一盒性质良好的黑盒。Geohash 一张纸一支笔的透明性，S2 给不了；它把几何折进了代码，也把门槛折进了依赖。</li>
+</ul>
+
+<table class="sheet">
+  <caption>表 4-4 · 四方总账（本讲收束，H3 一栏预告下一讲；关键数字均经实测，对照第六讲表 6-1）</caption>
+  <thead><tr><th>维度</th><th><span class="t-tile">瓦片</span></th><th><span class="t-geo">Geohash</span></th><th><span class="t-h3">H3</span></th><th><span class="t-s2">S2</span></th></tr></thead>
+  <tbody>
+    <tr><td>格子的名字</td><td>三个整数 z/x/y</td><td>变长 Base32 字符串</td><td>64 位整数（hex 15 位）</td><td>64 位整数（token ≤ 16 位）</td></tr>
+    <tr><td>世界观</td><td>墨卡托平面</td><td>经纬矩形直切</td><td>二十面体球面</td><td>立方体六面 + 修正投影</td></tr>
+    <tr><td>层级数</td><td class="num">23（z 0–22）</td><td class="num">12（字符长度）</td><td class="num">16（res 0–15）</td><td class="num">31（level 0–30）</td></tr>
+    <tr><td>每层细分</td><td class="num">×4</td><td class="num">×32</td><td class="num">×7（不严格）</td><td class="num">×4（严格四叉树）</td></tr>
+    <tr><td>格子形状</td><td>方形（面积随纬塌）</td><td>矩形，奇偶振荡</td><td>六边形 + 恒 12 五边形</td><td>曲边四边形（无特例）</td></tr>
+    <tr><td>面积均匀性</td><td class="tag">差（33×）</td><td class="tag">极地无界</td><td class="tag">最佳（&lt; 2×）</td><td class="tag">2.1× 恒（各级同比）</td></tr>
+    <tr><td>一维序</td><td>无</td><td>Z 序：前缀即包含</td><td>弱（家谱数字）</td><td>Hilbert：区间即包含 + 覆盖</td></tr>
+    <tr><td>编号局部性</td><td class="num">—</td><td class="num">8/15 共享边</td><td class="num">—</td><td class="num">15/15（曲线层面）</td></tr>
+    <tr><td>邻域计算</td><td>x±1 / y±1</td><td>查表算邻格</td><td class="tag">k 环闭式 3k(k+1)+1</td><td>邻居库函数；区域用覆盖</td></tr>
+    <tr><td>极地可用性</td><td>±85.05° 截断</td><td>编码可用 · 物理失真</td><td>全程可用</td><td>全程可用（无特例）</td></tr>
+    <tr><td>为谁服务</td><td>眼睛（渲染）</td><td>计数器（桶与键）</td><td>度量（流动与统计）</td><td>索引与覆盖（存储与查询）</td></tr>
+  </tbody>
+</table>
+
+<p>三张牌已亮、一角虚位以待：瓦片把金字塔献给眼睛，Geohash 把前缀献给字符串，S2 把区间与覆盖献给存储——度量一角，留给下一讲的六边形。S2 的位置耐人寻味——<strong>踩在 Geohash 的角上，把它推到了球面；又与瓦片共享严格四叉树，面积均匀性上则预告了与六边形的同台竞技</strong>。第七讲的选型决策树里，凡是“KV 存储 + 区域查询”的枝头，都会挂上这只立方体。四方聚齐之后的对垒，第六讲摆开。</p>
+
+<h2><span class="sn">§ 4.8</span>交互演示：走笔与收窄</h2>
+
+<p>下面的演示把 S2 的核心机制放到一张桌上：<strong>面 1（北京所在的 +Y 面）</strong>、一条<strong>真实的 Hilbert 走笔</strong>（库内次序原样移植，非示意）、一只随层级收窄的北京格。拖动滑杆，看四件事：曲线如何一笔填满面、<strong>无一次跳变</strong>；北京格如何每层四选一（行程 d 每层 ×4、拼一位四进制）；赭金套框——id 的前缀链——如何层层嵌套、永不歪斜；以及 id 如何随层级加长、尾零如何让位。</p>
+
+<div class="demo" id="s2-demo">
+  <div class="stage">
+    <div class="ctl">
+      <label>层级 level = <span class="val" id="s2lv-val">3</span>　（面 1 · 网格 2^L × 2^L）</label>
+      <input type="range" id="s2lv" min="1" max="6" value="3" style="max-width:520px;" />
+    </div>
+    <svg viewBox="0 0 660 520" id="s2svg" style="max-width:560px;margin:0 auto;display:block" role="img" aria-label="面 1 上的 Hilbert 走笔与北京格收窄"></svg>
+  </div>
+  <div class="console" id="s2out" style="line-height:1.9;"></div>
+  <div class="hint">拖动滑杆从 level 1 到 6：曲线一笔填满面，相邻编号全部共享边；北京格（靛蓝）每层四选一；赭金套框是 id 前缀链。曲线次序、北京 (i, j)、各级 id 与 token 均为 s2sphere 实测（演示原样复算，非示意）。</div>
+</div>
+
+<section class="recap">
+  <h2><span class="sn">∎</span>本讲小结</h2>
+  <p>S2 的推导链只有四步：球面套立方体，一条二次投影把面积比压到恒定的 2.1；每面 Hilbert 走笔，相邻编号 100% 共享边；64 位收尾——面 3 位、行程 2L 位、中心标记 1、尾零 60−2L，数零即知层级；覆盖收口，任意区域变少量格子，逐格区间扫描。家产与代价同源：严格四叉树承自瓦片，区间扫描承自 Geohash 的魂，曲线连续治了接缝的撕裂；付出的是两档邻居距离、曲边歪格、和一座要查表才能解码的库。它是为索引而生的一方——瓦片、Geohash、S2 三张牌已亮，下一讲六边形压轴登场；四方聚齐，第六讲对垒。</p>
+</section>
+
+<section class="exercises">
+  <ol>
+    <li>数零定层：<code class="inl">0x35f052b9c0000000</code> 与 <code class="inl">0x35f052b9d9100000</code> 各是第几层？用 level = 30 − ntz/2 验证，再与表 4-3 的北京 token 核对。<span class="hint">（15 与 20 层；token 分别为 35f052b9c 与 35f052b9d91。）</span></li>
+    <li>证明：Hilbert 曲线的相邻编号必共享一条边（对递归构造作归纳——每一步恰好跨一格）。再说明为什么这推不出“空间相邻 ⇒ 编号相邻”，用日界线对作反例。<span class="hint">（对称于面中心的两个点，每一层的象限位都相异。）</span></li>
+    <li>北京 level 6 的 <Tex tex="d = 2808 = (223320)_4" />。写出父格（level 5）的 d 与子格（level 7）d 的取值范围；再算 level 7 的行程位在 id 里占几位。<span class="hint">（父 702；子 ∈ [11232, 11235]；行程 14 位。对照本讲演示的实测值。）</span></li>
+    <li>为“多边形商圈查询 + 键值存储 + 地图展示”设计一套混合架构：哪两层各用什么格网？参考 § 4.6 的覆盖实测与第七讲的混合讲法。<span class="hint">（S2 覆盖做检索层，瓦片做渲染层——两层格网各司其职。）</span></li>
+  </ol>
+</section>
+</Book>
+
+<script>
+  // ---- S2 走笔演示：库内真实次序（s2sphere 实测提取，原样复算） ----
+  // 北京 (39.9042, 116.4074)：face 1，leaf (i, j) = (847116277, 1046697189)
+  // 各级 d / id / token 与库逐级核对一致
+  const BJ = { face: 1, i: 847116277, j: 1046697189 };
+  const LV: Record<number, { d: number; id: string; token: string }> = {
+    1: { d: 2, id: '3400000000000000', token: '34' },
+    2: { d: 10, id: '3500000000000000', token: '35' },
+    3: { d: 43, id: '35c0000000000000', token: '35c' },
+    4: { d: 175, id: '35f0000000000000', token: '35f' },
+    5: { d: 702, id: '35f4000000000000', token: '35f4' },
+    6: { d: 2808, id: '35f1000000000000', token: '35f1' },
+  };
+  const RSER = [2, 2, 3, 3, 2, 0];   // 每层四选一的答案 r（实测）
+
+  // Hilbert 走笔递归（与库 LOOKUP 构造同源；面 1 起始朝向 = face & SWAP = 1）
+  const POS_TO_IJ = [[0, 1, 3, 2], [0, 2, 3, 1], [3, 2, 0, 1], [3, 1, 0, 2]];
+  const POS_TO_ORI = [1, 0, 0, 3];
+  function walk(L: number, i: number, j: number, ori: number, out: [number, number][]) {
+    if (L === 0) { out.push([i, j]); return; }
+    const r = POS_TO_IJ[ori];
+    for (let idx = 0; idx < 4; idx++) {
+      walk(L - 1, (i << 1) | (r[idx] >> 1), (j << 1) | (r[idx] & 1), ori ^ POS_TO_ORI[idx], out);
+    }
+  }
+
+  const svg = document.getElementById('s2svg')!;
+  const lvEl = document.getElementById('s2lv') as HTMLInputElement;
+  const lvVal = document.getElementById('s2lv-val') as HTMLElement;
+  const out = document.getElementById('s2out')!;
+  const NS = 'http://www.w3.org/2000/svg';
+  const MX = 120, MY = 56, MW = 420, MH = 420;
+
+  function mk(tag: string, attrs: Record<string, string | number>): Element {
+    const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+    return e;
+  }
+  function line(s: string): HTMLDivElement {
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d;
+  }
+  function fmtArea(m2: number): string {
+    if (m2 >= 1e6) return (m2 / 1e6).toLocaleString('zh-CN', { maximumFractionDigits: 0 }) + ' km²';
+    if (m2 >= 1) return m2.toLocaleString('zh-CN', { maximumFractionDigits: 0 }) + ' m²';
+    return m2.toExponential(2) + ' m²';
+  }
+  const toBase4 = (d: number): string => {
+    if (d === 0) return '0';
+    let s = '';
+    while (d > 0) { s = (d % 4) + s; d = Math.floor(d / 4); }
+    return s;
+  };
+
+  let L = 3;
+
+  function draw() {
+    const n = Math.pow(2, L);
+    const cell = MW / n;
+    const path: [number, number][] = [];
+    walk(L, 0, 0, BJ.face & 1, path);
+    const cx = (i: number) => MX + (i + 0.5) * cell;
+    const cy = (j: number) => MY + (j + 0.5) * cell;
+
+    svg.replaceChildren();
+    svg.appendChild(mk('rect', { x: MX, y: MY, width: MW, height: MH, fill: '#fcf9f0', stroke: '#23395c', 'stroke-width': 1.8 }));
+    for (let g = 1; g < n; g++) {
+      svg.appendChild(mk('line', { x1: MX + g * cell, y1: MY, x2: MX + g * cell, y2: MY + MH, stroke: '#b7ab8a', 'stroke-width': .7, 'stroke-opacity': .8 }));
+      svg.appendChild(mk('line', { x1: MX, y1: MY + g * cell, x2: MX + MW, y2: MY + g * cell, stroke: '#b7ab8a', 'stroke-width': .7, 'stroke-opacity': .8 }));
+    }
+    // Hilbert 走笔（真实次序，一笔到底）
+    const pts = path.map(([i, j]) => `${cx(i).toFixed(1)},${cy(j).toFixed(1)}`).join(' ');
+    svg.appendChild(mk('polyline', { points: pts, fill: 'none', stroke: '#35567f', 'stroke-width': L <= 3 ? 2.6 : 1.6, 'stroke-opacity': .85, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+    svg.appendChild(mk('circle', { cx: cx(path[0][0]), cy: cy(path[0][1]), r: 5, fill: '#35567f' }));
+    svg.appendChild(mk('circle', { cx: cx(path[path.length - 1][0]), cy: cy(path[path.length - 1][1]), r: 4, fill: 'none', stroke: '#35567f', 'stroke-width': 1.8 }));
+    // 前缀嵌套链（1..L 层的北京格，赭金套框）
+    for (let k = 1; k <= L; k++) {
+      const kk = Math.pow(2, k);
+      const ci = Math.floor(BJ.i / Math.pow(2, 30 - k));
+      const cj = Math.floor(BJ.j / Math.pow(2, 30 - k));
+      const cw = MW / kk;
+      svg.appendChild(mk('rect', { x: MX + ci * cw, y: MY + cj * cw, width: cw, height: cw, fill: 'none', stroke: '#7c5712', 'stroke-width': k === L ? 2 : 1, 'stroke-opacity': k === L ? 1 : .45 }));
+    }
+    // 北京当前格（靛蓝）+ 北京点
+    const bi = Math.floor(BJ.i / Math.pow(2, 30 - L));
+    const bj = Math.floor(BJ.j / Math.pow(2, 30 - L));
+    svg.appendChild(mk('rect', { x: MX + bi * cell, y: MY + bj * cell, width: cell, height: cell, fill: '#35567f', 'fill-opacity': .32, stroke: '#23395c', 'stroke-width': 1.8 }));
+    svg.appendChild(mk('circle', { cx: MX + (BJ.i / Math.pow(2, 30)) * MW, cy: MY + (BJ.j / Math.pow(2, 30)) * MH, r: 3.6, fill: '#2f2a1d' }));
+    // 轴与题注
+    const t1 = mk('text', { x: MX + MW / 2, y: MY + MH + 30, 'text-anchor': 'middle', 'font-family': "'Kaiti SC','STKaiti',KaiTi,serif", 'font-size': 13, fill: '#6b6150' });
+    t1.textContent = `s →（i 轴，2³⁰ 格）`;
+    svg.appendChild(t1);
+    const t2 = mk('text', { x: MX - 46, y: MY + MH / 2, 'text-anchor': 'middle', 'font-family': "'Kaiti SC','STKaiti',KaiTi,serif", 'font-size': 13, fill: '#6b6150', transform: `rotate(-90 ${MX - 46} ${MY + MH / 2})` });
+    t2.textContent = 't ↑（j 轴）';
+    svg.appendChild(t2);
+    const t3 = mk('text', { x: MX + MW / 2, y: MY - 18, 'text-anchor': 'middle', 'font-family': "'Kaiti SC','STKaiti',KaiTi,serif", 'font-size': 14.5, fill: '#23395c' });
+    t3.textContent = `面 1（+Y 面）· Hilbert 走笔 · 北京格`;
+    svg.appendChild(t3);
+
+    const d = LV[L].d;
+    const avg = 5.10066e14 / (6 * Math.pow(4, L));
+    out.replaceChildren(
+      line(`第 ${L} 层：北京格 (i, j) = (${bi}, ${bj}) · 行程 d = ${d} = (${toBase4(d)})₄`),
+      line(`四选一答案 r（L1→L${L}）：${RSER.slice(0, L).join(', ')} → id = 0x${LV[L].id} · token = ${LV[L].token}`),
+      line(`本层格数 4^${L} = ${Math.pow(4, L).toLocaleString('zh-CN')} · 平均面积 ${fmtArea(avg)} · 相邻编号 ${Math.pow(4, L) - 1} 对全部共享边`)
+    );
+  }
+
+  lvEl.addEventListener('input', () => {
+    L = +lvEl.value;
+    lvVal.textContent = String(L);
+    draw();
+  });
+  draw();
+</script>
